@@ -262,10 +262,12 @@ const RELIEF_TABEL = new Uint32Array(256).map((_, v) => {
 // Ons beeld is infrarood, geen bedekking: hoe kouder (= hoger wolkendek) hoe
 // lichter. Grijswaarde 100 en lager rekenen we als 0 %, 210 en hoger als 100 %.
 // Pixels zijn 0xAABBGGRR; 0 = geen opname.
+// De dekking ligt hoger dan in het blad (daar 15 tot 115): op de globe kwamen de
+// wolken te doorschijnend over. Kleuren en verloop zijn die van het blad.
 const WOLKEN_SCHAAL = [
-  [0, '#c2cedb', 0], [15, '#c2cedb', 0], [20, '#c2cedb', 15], [35, '#d3dce6', 30],
-  [50, '#e2e8ef', 50], [65, '#eef2f6', 70], [80, '#f6f8fb', 90], [95, '#fcfdfe', 105],
-  [100, '#ffffff', 115],
+  [0, '#c2cedb', 0], [15, '#c2cedb', 0], [20, '#c2cedb', 25], [35, '#d3dce6', 55],
+  [50, '#e2e8ef', 90], [65, '#eef2f6', 125], [80, '#f6f8fb', 155], [95, '#fcfdfe', 180],
+  [100, '#ffffff', 195],
 ];
 const WOLKEN_TABEL = new Uint32Array(256).map((_, v) => {
   const procent = Math.min(100, Math.max(0, (v - 100) / 110 * 100));
