@@ -1689,6 +1689,18 @@ function melding(tekst, soort = 'waarschuwing') {
   $('meldingen').innerHTML = tekst ? `<p class="${soort}">${tekst}</p>` : '';
 }
 
+// Naam van een laag met de bron erachter tussen haakjes, kort gehouden:
+// 'NOAA GFS 0,5° (via PacIOOS ERDDAP)' wordt 'NOAA GFS'. Staat er in de naam al
+// iets tussen haakjes, dan komt de bron daarbij: 'Neerslag wereldwijd (satelliet, NASA GPM IMERG)'.
+function kortBron(bron) {
+  return (bron || '').replace(/\s*\(.*\)\s*$/, '').replace(/\s+[\d,.]+°/, '').replace(/\s+global$/i, '').split(',')[0].trim();
+}
+function metBron(naam, bron) {
+  const kort = kortBron(bron);
+  if (!kort) return naam;
+  return /\)$/.test(naam) ? naam.replace(/\)$/, `, ${kort})`) : `${naam} (${kort})`;
+}
+
 function tekenLegenda() {
   $('legenda').hidden = !laag || !laag.lut;
   if (!laag || !laag.lut) return;
@@ -1918,9 +1930,9 @@ async function laadData() {
       const uren = (Date.parse(tijd.stappen.at(-1)) - Date.parse(tijd.stappen[0])) / 36e5;
       $('tijduitleg').textContent = `GFS-verwachting, ${tijd.stappen.length} stappen van 3 uur (${uren} uur vooruit). De steden en het satellietbeeld bewegen niet mee.`;
     }
-    keuze.add(new Option('Windsnelheid', 'windsnelheid'));
+    keuze.add(new Option(metBron('Windsnelheid', wind.meta.bron), 'windsnelheid'));
   }
-  for (const l of index.lagen) if (l.soort === 'scalar') keuze.add(new Option(l.naam, l.id));
+  for (const l of index.lagen) if (l.soort === 'scalar') keuze.add(new Option(metBron(l.naam, l.bron), l.id));
   const drukMeta = index.lagen.find((l) => l.id === 'luchtdruk');
   $('isobaren').closest('label').hidden = !drukMeta;
   if (drukMeta) {
