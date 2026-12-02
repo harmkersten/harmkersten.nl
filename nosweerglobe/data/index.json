@@ -1,12 +1,97 @@
 {
- "bijgewerkt": "2026-11-23T14:15:40Z",
+ "bijgewerkt": "2026-12-01T14:20:49Z",
  "lagen": [
+  {
+   "id": "golven",
+   "naam": "Golfhoogte",
+   "eenheid": "m",
+   "soort": "scalar",
+   "tijd": "2026-12-01T12:00:00Z",
+   "bron": "NOAA WaveWatch III (via PacIOOS ERDDAP)",
+   "nx": 360,
+   "ny": 180,
+   "lon0": 0,
+   "lat0": 89.5,
+   "dx": 1,
+   "dy": -1,
+   "stappen": [
+    {
+     "tijd": "2026-12-01T12:00:00Z",
+     "bestand": "golven_2026120112.json"
+    },
+    {
+     "tijd": "2026-12-01T15:00:00Z",
+     "bestand": "golven_2026120115.json"
+    },
+    {
+     "tijd": "2026-12-01T18:00:00Z",
+     "bestand": "golven_2026120118.json"
+    },
+    {
+     "tijd": "2026-12-01T21:00:00Z",
+     "bestand": "golven_2026120121.json"
+    },
+    {
+     "tijd": "2026-12-02T00:00:00Z",
+     "bestand": "golven_2026120200.json"
+    },
+    {
+     "tijd": "2026-12-02T03:00:00Z",
+     "bestand": "golven_2026120203.json"
+    },
+    {
+     "tijd": "2026-12-02T06:00:00Z",
+     "bestand": "golven_2026120206.json"
+    },
+    {
+     "tijd": "2026-12-02T09:00:00Z",
+     "bestand": "golven_2026120209.json"
+    },
+    {
+     "tijd": "2026-12-02T12:00:00Z",
+     "bestand": "golven_2026120212.json"
+    },
+    {
+     "tijd": "2026-12-02T15:00:00Z",
+     "bestand": "golven_2026120215.json"
+    },
+    {
+     "tijd": "2026-12-02T18:00:00Z",
+     "bestand": "golven_2026120218.json"
+    },
+    {
+     "tijd": "2026-12-02T21:00:00Z",
+     "bestand": "golven_2026120221.json"
+    },
+    {
+     "tijd": "2026-12-03T00:00:00Z",
+     "bestand": "golven_2026120300.json"
+    },
+    {
+     "tijd": "2026-12-03T03:00:00Z",
+     "bestand": "golven_2026120303.json"
+    },
+    {
+     "tijd": "2026-12-03T06:00:00Z",
+     "bestand": "golven_2026120306.json"
+    },
+    {
+     "tijd": "2026-12-03T09:00:00Z",
+     "bestand": "golven_2026120309.json"
+    },
+    {
+     "tijd": "2026-12-03T12:00:00Z",
+     "bestand": "golven_2026120312.json"
+    }
+   ],
+   "bestand": "golven_2026120112.json"
+  },
   {
    "id": "imerg",
    "naam": "Neerslag wereldwijd (satelliet)",
    "eenheid": "mm/u",
    "soort": "scalar",
-   "tijd": "2026-11-22T23:30:00Z",
+   "tijd": "2026-11-30T23:30:00Z",
    "bron": "NASA GPM IMERG (via GIBS)",
    "nx": 1280,
    "ny": 640,
@@ -16,7 +101,7 @@
    "lat0": 89.859375,
    "stappen": [
     {
-     "tijd": "2026-11-22T23:30:00Z",
+     "tijd": "2026-11-30T23:30:00Z",
      "bestand": "imerg.json"
     }
    ],
@@ -27,7 +112,7 @@
    "naam": "Luchtdruk",
    "eenheid": "hPa",
    "soort": "scalar",
-   "tijd": "2026-11-23T12:00:00Z",
+   "tijd": "2026-12-01T12:00:00Z",
    "bron": "NOAA GFS 0,5° (via PacIOOS ERDDAP)",
    "nx": 360,
    "ny": 181,
@@ -37,82 +122,82 @@
    "dy": -1,
    "stappen": [
     {
-     "tijd": "2026-11-23T12:00:00Z",
-     "bestand": "luchtdruk_2026112312.json"
+     "tijd": "2026-12-01T12:00:00Z",
+     "bestand": "luchtdruk_2026120112.json"
     },
     {
-     "tijd": "2026-11-23T15:00:00Z",
-     "bestand": "luchtdruk_2026112315.json"
+     "tijd": "2026-12-01T15:00:00Z",
+     "bestand": "luchtdruk_2026120115.json"
     },
     {
-     "tijd": "2026-11-23T18:00:00Z",
-     "bestand": "luchtdruk_2026112318.json"
+     "tijd": "2026-12-01T18:00:00Z",
+     "bestand": "luchtdruk_2026120118.json"
     },
     {
-     "tijd": "2026-11-23T21:00:00Z",
-     "bestand": "luchtdruk_2026112321.json"
+     "tijd": "2026-12-01T21:00:00Z",
+     "bestand": "luchtdruk_2026120121.json"
     },
     {
-     "tijd": "2026-11-24T00:00:00Z",
-     "bestand": "luchtdruk_2026112400.json"
+     "tijd": "2026-12-02T00:00:00Z",
+     "bestand": "luchtdruk_2026120200.json"
     },
     {
-     "tijd": "2026-11-24T03:00:00Z",
-     "bestand": "luchtdruk_2026112403.json"
+     "tijd": "2026-12-02T03:00:00Z",
+     "bestand": "luchtdruk_2026120203.json"
     },
     {
-     "tijd": "2026-11-24T06:00:00Z",
-     "bestand": "luchtdruk_2026112406.json"
+     "tijd": "2026-12-02T06:00:00Z",
+     "bestand": "luchtdruk_2026120206.json"
     },
     {
-     "tijd": "2026-11-24T09:00:00Z",
-     "bestand": "luchtdruk_2026112409.json"
+     "tijd": "2026-12-02T09:00:00Z",
+     "bestand": "luchtdruk_2026120209.json"
     },
     {
-     "tijd": "2026-11-24T12:00:00Z",
-     "bestand": "luchtdruk_2026112412.json"
+     "tijd": "2026-12-02T12:00:00Z",
+     "bestand": "luchtdruk_2026120212.json"
     },
     {
-     "tijd": "2026-11-24T15:00:00Z",
-     "bestand": "luchtdruk_2026112415.json"
+     "tijd": "2026-12-02T15:00:00Z",
+     "bestand": "luchtdruk_2026120215.json"
     },
     {
-     "tijd": "2026-11-24T18:00:00Z",
-     "bestand": "luchtdruk_2026112418.json"
+     "tijd": "2026-12-02T18:00:00Z",
+     "bestand": "luchtdruk_2026120218.json"
     },
     {
-     "tijd": "2026-11-24T21:00:00Z",
-     "bestand": "luchtdruk_2026112421.json"
+     "tijd": "2026-12-02T21:00:00Z",
+     "bestand": "luchtdruk_2026120221.json"
     },
     {
-     "tijd": "2026-11-25T00:00:00Z",
-     "bestand": "luchtdruk_2026112500.json"
+     "tijd": "2026-12-03T00:00:00Z",
+     "bestand": "luchtdruk_2026120300.json"
     },
     {
-     "tijd": "2026-11-25T03:00:00Z",
-     "bestand": "luchtdruk_2026112503.json"
+     "tijd": "2026-12-03T03:00:00Z",
+     "bestand": "luchtdruk_2026120303.json"
     },
     {
-     "tijd": "2026-11-25T06:00:00Z",
-     "bestand": "luchtdruk_2026112506.json"
+     "tijd": "2026-12-03T06:00:00Z",
+     "bestand": "luchtdruk_2026120306.json"
     },
     {
-     "tijd": "2026-11-25T09:00:00Z",
-     "bestand": "luchtdruk_2026112509.json"
+     "tijd": "2026-12-03T09:00:00Z",
+     "bestand": "luchtdruk_2026120309.json"
     },
     {
-     "tijd": "2026-11-25T12:00:00Z",
-     "bestand": "luchtdruk_2026112512.json"
+     "tijd": "2026-12-03T12:00:00Z",
+     "bestand": "luchtdruk_2026120312.json"
     }
    ],
-   "bestand": "luchtdruk_2026112312.json"
+   "bestand": "luchtdruk_2026120112.json"
   },
   {
    "id": "neerslag",
    "naam": "Neerslag",
    "eenheid": "mm/u",
    "soort": "scalar",
-   "tijd": "2026-11-23T12:00:00Z",
+   "tijd": "2026-12-01T12:00:00Z",
    "bron": "NOAA GFS 0,5° (via PacIOOS ERDDAP)",
    "nx": 360,
    "ny": 181,
@@ -122,75 +207,75 @@
    "dy": -1,
    "stappen": [
     {
-     "tijd": "2026-11-23T12:00:00Z",
-     "bestand": "neerslag_2026112312.json"
+     "tijd": "2026-12-01T12:00:00Z",
+     "bestand": "neerslag_2026120112.json"
     },
     {
-     "tijd": "2026-11-23T15:00:00Z",
-     "bestand": "neerslag_2026112315.json"
+     "tijd": "2026-12-01T15:00:00Z",
+     "bestand": "neerslag_2026120115.json"
     },
     {
-     "tijd": "2026-11-23T18:00:00Z",
-     "bestand": "neerslag_2026112318.json"
+     "tijd": "2026-12-01T18:00:00Z",
+     "bestand": "neerslag_2026120118.json"
     },
     {
-     "tijd": "2026-11-23T21:00:00Z",
-     "bestand": "neerslag_2026112321.json"
+     "tijd": "2026-12-01T21:00:00Z",
+     "bestand": "neerslag_2026120121.json"
     },
     {
-     "tijd": "2026-11-24T00:00:00Z",
-     "bestand": "neerslag_2026112400.json"
+     "tijd": "2026-12-02T00:00:00Z",
+     "bestand": "neerslag_2026120200.json"
     },
     {
-     "tijd": "2026-11-24T03:00:00Z",
-     "bestand": "neerslag_2026112403.json"
+     "tijd": "2026-12-02T03:00:00Z",
+     "bestand": "neerslag_2026120203.json"
     },
     {
-     "tijd": "2026-11-24T06:00:00Z",
-     "bestand": "neerslag_2026112406.json"
+     "tijd": "2026-12-02T06:00:00Z",
+     "bestand": "neerslag_2026120206.json"
     },
     {
-     "tijd": "2026-11-24T09:00:00Z",
-     "bestand": "neerslag_2026112409.json"
+     "tijd": "2026-12-02T09:00:00Z",
+     "bestand": "neerslag_2026120209.json"
     },
     {
-     "tijd": "2026-11-24T12:00:00Z",
-     "bestand": "neerslag_2026112412.json"
+     "tijd": "2026-12-02T12:00:00Z",
+     "bestand": "neerslag_2026120212.json"
     },
     {
-     "tijd": "2026-11-24T15:00:00Z",
-     "bestand": "neerslag_2026112415.json"
+     "tijd": "2026-12-02T15:00:00Z",
+     "bestand": "neerslag_2026120215.json"
     },
     {
-     "tijd": "2026-11-24T18:00:00Z",
-     "bestand": "neerslag_2026112418.json"
+     "tijd": "2026-12-02T18:00:00Z",
+     "bestand": "neerslag_2026120218.json"
     },
     {
-     "tijd": "2026-11-24T21:00:00Z",
-     "bestand": "neerslag_2026112421.json"
+     "tijd": "2026-12-02T21:00:00Z",
+     "bestand": "neerslag_2026120221.json"
     },
     {
-     "tijd": "2026-11-25T00:00:00Z",
-     "bestand": "neerslag_2026112500.json"
+     "tijd": "2026-12-03T00:00:00Z",
+     "bestand": "neerslag_2026120300.json"
     },
     {
-     "tijd": "2026-11-25T03:00:00Z",
-     "bestand": "neerslag_2026112503.json"
+     "tijd": "2026-12-03T03:00:00Z",
+     "bestand": "neerslag_2026120303.json"
     },
     {
-     "tijd": "2026-11-25T06:00:00Z",
-     "bestand": "neerslag_2026112506.json"
+     "tijd": "2026-12-03T06:00:00Z",
+     "bestand": "neerslag_2026120306.json"
     },
     {
-     "tijd": "2026-11-25T09:00:00Z",
-     "bestand": "neerslag_2026112509.json"
+     "tijd": "2026-12-03T09:00:00Z",
+     "bestand": "neerslag_2026120309.json"
     },
     {
-     "tijd": "2026-11-25T12:00:00Z",
-     "bestand": "neerslag_2026112512.json"
+     "tijd": "2026-12-03T12:00:00Z",
+     "bestand": "neerslag_2026120312.json"
     }
    ],
-   "bestand": "neerslag_2026112312.json"
+   "bestand": "neerslag_2026120112.json"
   },
   {
    "id": "pm25",
@@ -218,7 +303,7 @@
    "naam": "Temperatuur",
    "eenheid": "°C",
    "soort": "scalar",
-   "tijd": "2026-11-23T12:00:00Z",
+   "tijd": "2026-12-01T12:00:00Z",
    "bron": "NOAA GFS 0,5° (via PacIOOS ERDDAP)",
    "nx": 360,
    "ny": 181,
@@ -228,82 +313,82 @@
    "dy": -1,
    "stappen": [
     {
-     "tijd": "2026-11-23T12:00:00Z",
-     "bestand": "temperatuur_2026112312.json"
+     "tijd": "2026-12-01T12:00:00Z",
+     "bestand": "temperatuur_2026120112.json"
     },
     {
-     "tijd": "2026-11-23T15:00:00Z",
-     "bestand": "temperatuur_2026112315.json"
+     "tijd": "2026-12-01T15:00:00Z",
+     "bestand": "temperatuur_2026120115.json"
     },
     {
-     "tijd": "2026-11-23T18:00:00Z",
-     "bestand": "temperatuur_2026112318.json"
+     "tijd": "2026-12-01T18:00:00Z",
+     "bestand": "temperatuur_2026120118.json"
     },
     {
-     "tijd": "2026-11-23T21:00:00Z",
-     "bestand": "temperatuur_2026112321.json"
+     "tijd": "2026-12-01T21:00:00Z",
+     "bestand": "temperatuur_2026120121.json"
     },
     {
-     "tijd": "2026-11-24T00:00:00Z",
-     "bestand": "temperatuur_2026112400.json"
+     "tijd": "2026-12-02T00:00:00Z",
+     "bestand": "temperatuur_2026120200.json"
     },
     {
-     "tijd": "2026-11-24T03:00:00Z",
-     "bestand": "temperatuur_2026112403.json"
+     "tijd": "2026-12-02T03:00:00Z",
+     "bestand": "temperatuur_2026120203.json"
     },
     {
-     "tijd": "2026-11-24T06:00:00Z",
-     "bestand": "temperatuur_2026112406.json"
+     "tijd": "2026-12-02T06:00:00Z",
+     "bestand": "temperatuur_2026120206.json"
     },
     {
-     "tijd": "2026-11-24T09:00:00Z",
-     "bestand": "temperatuur_2026112409.json"
+     "tijd": "2026-12-02T09:00:00Z",
+     "bestand": "temperatuur_2026120209.json"
     },
     {
-     "tijd": "2026-11-24T12:00:00Z",
-     "bestand": "temperatuur_2026112412.json"
+     "tijd": "2026-12-02T12:00:00Z",
+     "bestand": "temperatuur_2026120212.json"
     },
     {
-     "tijd": "2026-11-24T15:00:00Z",
-     "bestand": "temperatuur_2026112415.json"
+     "tijd": "2026-12-02T15:00:00Z",
+     "bestand": "temperatuur_2026120215.json"
     },
     {
-     "tijd": "2026-11-24T18:00:00Z",
-     "bestand": "temperatuur_2026112418.json"
+     "tijd": "2026-12-02T18:00:00Z",
+     "bestand": "temperatuur_2026120218.json"
     },
     {
-     "tijd": "2026-11-24T21:00:00Z",
-     "bestand": "temperatuur_2026112421.json"
+     "tijd": "2026-12-02T21:00:00Z",
+     "bestand": "temperatuur_2026120221.json"
     },
     {
-     "tijd": "2026-11-25T00:00:00Z",
-     "bestand": "temperatuur_2026112500.json"
+     "tijd": "2026-12-03T00:00:00Z",
+     "bestand": "temperatuur_2026120300.json"
     },
     {
-     "tijd": "2026-11-25T03:00:00Z",
-     "bestand": "temperatuur_2026112503.json"
+     "tijd": "2026-12-03T03:00:00Z",
+     "bestand": "temperatuur_2026120303.json"
     },
     {
-     "tijd": "2026-11-25T06:00:00Z",
-     "bestand": "temperatuur_2026112506.json"
+     "tijd": "2026-12-03T06:00:00Z",
+     "bestand": "temperatuur_2026120306.json"
     },
     {
-     "tijd": "2026-11-25T09:00:00Z",
-     "bestand": "temperatuur_2026112509.json"
+     "tijd": "2026-12-03T09:00:00Z",
+     "bestand": "temperatuur_2026120309.json"
     },
     {
-     "tijd": "2026-11-25T12:00:00Z",
-     "bestand": "temperatuur_2026112512.json"
+     "tijd": "2026-12-03T12:00:00Z",
+     "bestand": "temperatuur_2026120312.json"
     }
    ],
-   "bestand": "temperatuur_2026112312.json"
+   "bestand": "temperatuur_2026120112.json"
   },
   {
    "id": "vochtigheid",
    "naam": "Luchtvochtigheid",
    "eenheid": "%",
    "soort": "scalar",
-   "tijd": "2026-11-23T12:00:00Z",
+   "tijd": "2026-12-01T12:00:00Z",
    "bron": "NOAA GFS 0,5° (via PacIOOS ERDDAP)",
    "nx": 360,
    "ny": 181,
@@ -313,82 +398,82 @@
    "dy": -1,
    "stappen": [
     {
-     "tijd": "2026-11-23T12:00:00Z",
-     "bestand": "vochtigheid_2026112312.json"
+     "tijd": "2026-12-01T12:00:00Z",
+     "bestand": "vochtigheid_2026120112.json"
     },
     {
-     "tijd": "2026-11-23T15:00:00Z",
-     "bestand": "vochtigheid_2026112315.json"
+     "tijd": "2026-12-01T15:00:00Z",
+     "bestand": "vochtigheid_2026120115.json"
     },
     {
-     "tijd": "2026-11-23T18:00:00Z",
-     "bestand": "vochtigheid_2026112318.json"
+     "tijd": "2026-12-01T18:00:00Z",
+     "bestand": "vochtigheid_2026120118.json"
     },
     {
-     "tijd": "2026-11-23T21:00:00Z",
-     "bestand": "vochtigheid_2026112321.json"
+     "tijd": "2026-12-01T21:00:00Z",
+     "bestand": "vochtigheid_2026120121.json"
     },
     {
-     "tijd": "2026-11-24T00:00:00Z",
-     "bestand": "vochtigheid_2026112400.json"
+     "tijd": "2026-12-02T00:00:00Z",
+     "bestand": "vochtigheid_2026120200.json"
     },
     {
-     "tijd": "2026-11-24T03:00:00Z",
-     "bestand": "vochtigheid_2026112403.json"
+     "tijd": "2026-12-02T03:00:00Z",
+     "bestand": "vochtigheid_2026120203.json"
     },
     {
-     "tijd": "2026-11-24T06:00:00Z",
-     "bestand": "vochtigheid_2026112406.json"
+     "tijd": "2026-12-02T06:00:00Z",
+     "bestand": "vochtigheid_2026120206.json"
     },
     {
-     "tijd": "2026-11-24T09:00:00Z",
-     "bestand": "vochtigheid_2026112409.json"
+     "tijd": "2026-12-02T09:00:00Z",
+     "bestand": "vochtigheid_2026120209.json"
     },
     {
-     "tijd": "2026-11-24T12:00:00Z",
-     "bestand": "vochtigheid_2026112412.json"
+     "tijd": "2026-12-02T12:00:00Z",
+     "bestand": "vochtigheid_2026120212.json"
     },
     {
-     "tijd": "2026-11-24T15:00:00Z",
-     "bestand": "vochtigheid_2026112415.json"
+     "tijd": "2026-12-02T15:00:00Z",
+     "bestand": "vochtigheid_2026120215.json"
     },
     {
-     "tijd": "2026-11-24T18:00:00Z",
-     "bestand": "vochtigheid_2026112418.json"
+     "tijd": "2026-12-02T18:00:00Z",
+     "bestand": "vochtigheid_2026120218.json"
     },
     {
-     "tijd": "2026-11-24T21:00:00Z",
-     "bestand": "vochtigheid_2026112421.json"
+     "tijd": "2026-12-02T21:00:00Z",
+     "bestand": "vochtigheid_2026120221.json"
     },
     {
-     "tijd": "2026-11-25T00:00:00Z",
-     "bestand": "vochtigheid_2026112500.json"
+     "tijd": "2026-12-03T00:00:00Z",
+     "bestand": "vochtigheid_2026120300.json"
     },
     {
-     "tijd": "2026-11-25T03:00:00Z",
-     "bestand": "vochtigheid_2026112503.json"
+     "tijd": "2026-12-03T03:00:00Z",
+     "bestand": "vochtigheid_2026120303.json"
     },
     {
-     "tijd": "2026-11-25T06:00:00Z",
-     "bestand": "vochtigheid_2026112506.json"
+     "tijd": "2026-12-03T06:00:00Z",
+     "bestand": "vochtigheid_2026120306.json"
     },
     {
-     "tijd": "2026-11-25T09:00:00Z",
-     "bestand": "vochtigheid_2026112509.json"
+     "tijd": "2026-12-03T09:00:00Z",
+     "bestand": "vochtigheid_2026120309.json"
     },
     {
-     "tijd": "2026-11-25T12:00:00Z",
-     "bestand": "vochtigheid_2026112512.json"
+     "tijd": "2026-12-03T12:00:00Z",
+     "bestand": "vochtigheid_2026120312.json"
     }
    ],
-   "bestand": "vochtigheid_2026112312.json"
+   "bestand": "vochtigheid_2026120112.json"
   },
   {
    "id": "wind",
    "naam": "Wind",
    "eenheid": "m/s",
    "soort": "vector",
-   "tijd": "2026-11-23T12:00:00Z",
+   "tijd": "2026-12-01T12:00:00Z",
    "bron": "NOAA GFS 0,5° (via PacIOOS ERDDAP)",
    "nx": 360,
    "ny": 181,
@@ -398,75 +483,138 @@
    "dy": -1,
    "stappen": [
     {
-     "tijd": "2026-11-23T12:00:00Z",
-     "bestand": "wind_2026112312.json"
+     "tijd": "2026-12-01T12:00:00Z",
+     "bestand": "wind_2026120112.json"
     },
     {
-     "tijd": "2026-11-23T15:00:00Z",
-     "bestand": "wind_2026112315.json"
+     "tijd": "2026-12-01T15:00:00Z",
+     "bestand": "wind_2026120115.json"
     },
     {
-     "tijd": "2026-11-23T18:00:00Z",
-     "bestand": "wind_2026112318.json"
+     "tijd": "2026-12-01T18:00:00Z",
+     "bestand": "wind_2026120118.json"
     },
     {
-     "tijd": "2026-11-23T21:00:00Z",
-     "bestand": "wind_2026112321.json"
+     "tijd": "2026-12-01T21:00:00Z",
+     "bestand": "wind_2026120121.json"
     },
     {
-     "tijd": "2026-11-24T00:00:00Z",
-     "bestand": "wind_2026112400.json"
+     "tijd": "2026-12-02T00:00:00Z",
+     "bestand": "wind_2026120200.json"
     },
     {
-     "tijd": "2026-11-24T03:00:00Z",
-     "bestand": "wind_2026112403.json"
+     "tijd": "2026-12-02T03:00:00Z",
+     "bestand": "wind_2026120203.json"
     },
     {
-     "tijd": "2026-11-24T06:00:00Z",
-     "bestand": "wind_2026112406.json"
+     "tijd": "2026-12-02T06:00:00Z",
+     "bestand": "wind_2026120206.json"
     },
     {
-     "tijd": "2026-11-24T09:00:00Z",
-     "bestand": "wind_2026112409.json"
+     "tijd": "2026-12-02T09:00:00Z",
+     "bestand": "wind_2026120209.json"
     },
     {
-     "tijd": "2026-11-24T12:00:00Z",
-     "bestand": "wind_2026112412.json"
+     "tijd": "2026-12-02T12:00:00Z",
+     "bestand": "wind_2026120212.json"
     },
     {
-     "tijd": "2026-11-24T15:00:00Z",
-     "bestand": "wind_2026112415.json"
+     "tijd": "2026-12-02T15:00:00Z",
+     "bestand": "wind_2026120215.json"
     },
     {
-     "tijd": "2026-11-24T18:00:00Z",
-     "bestand": "wind_2026112418.json"
+     "tijd": "2026-12-02T18:00:00Z",
+     "bestand": "wind_2026120218.json"
     },
     {
-     "tijd": "2026-11-24T21:00:00Z",
-     "bestand": "wind_2026112421.json"
+     "tijd": "2026-12-02T21:00:00Z",
+     "bestand": "wind_2026120221.json"
     },
     {
-     "tijd": "2026-11-25T00:00:00Z",
-     "bestand": "wind_2026112500.json"
+     "tijd": "2026-12-03T00:00:00Z",
+     "bestand": "wind_2026120300.json"
     },
     {
-     "tijd": "2026-11-25T03:00:00Z",
-     "bestand": "wind_2026112503.json"
+     "tijd": "2026-12-03T03:00:00Z",
+     "bestand": "wind_2026120303.json"
     },
     {
-     "tijd": "2026-11-25T06:00:00Z",
-     "bestand": "wind_2026112506.json"
+     "tijd": "2026-12-03T06:00:00Z",
+     "bestand": "wind_2026120306.json"
     },
     {
-     "tijd": "2026-11-25T09:00:00Z",
-     "bestand": "wind_2026112509.json"
+     "tijd": "2026-12-03T09:00:00Z",
+     "bestand": "wind_2026120309.json"
     },
     {
-     "tijd": "2026-11-25T12:00:00Z",
-     "bestand": "wind_2026112512.json"
+     "tijd": "2026-12-03T12:00:00Z",
+     "bestand": "wind_2026120312.json"
     }
    ],
-   "bestand": "wind_2026112312.json"
+   "bestand": "wind_2026120112.json"
+  },
+  {
+   "id": "zeeijs",
+   "naam": "Zee-ijs",
+   "eenheid": "%",
+   "soort": "scalar",
+   "tijd": "2026-11-28T12:00:00Z",
+   "bron": "NOAA OISST 0,25° (via CoastWatch ERDDAP)",
+   "nx": 720,
+   "ny": 360,
+   "lon0": -179.875,
+   "lat0": 89.625,
+   "dx": 0.5,
+   "dy": -0.5,
+   "stappen": [
+    {
+     "tijd": "2026-11-28T12:00:00Z",
+     "bestand": "zeeijs.json"
+    }
+   ],
+   "bestand": "zeeijs.json"
+  },
+  {
+   "id": "zeewater",
+   "naam": "Zeewatertemperatuur",
+   "eenheid": "°C",
+   "soort": "scalar",
+   "tijd": "2026-11-28T12:00:00Z",
+   "bron": "NOAA OISST 0,25° (via CoastWatch ERDDAP)",
+   "nx": 720,
+   "ny": 360,
+   "lon0": -179.875,
+   "lat0": 89.625,
+   "dx": 0.5,
+   "dy": -0.5,
+   "stappen": [
+    {
+     "tijd": "2026-11-28T12:00:00Z",
+     "bestand": "zeewater.json"
+    }
+   ],
+   "bestand": "zeewater.json"
+  },
+  {
+   "id": "zeewaterafwijking",
+   "naam": "Afwijking zeewatertemperatuur",
+   "eenheid": "°C",
+   "soort": "scalar",
+   "tijd": "2026-11-28T12:00:00Z",
+   "bron": "NOAA OISST 0,25° (via CoastWatch ERDDAP)",
+   "nx": 720,
+   "ny": 360,
+   "lon0": -179.875,
+   "lat0": 89.625,
+   "dx": 0.5,
+   "dy": -0.5,
+   "stappen": [
+    {
+     "tijd": "2026-11-28T12:00:00Z",
+     "bestand": "zeewaterafwijking.json"
+    }
+   ],
+   "bestand": "zeewaterafwijking.json"
   }
  ]
 }

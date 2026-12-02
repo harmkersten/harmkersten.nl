@@ -127,6 +127,7 @@ async function laadRaster(meta, bestand = meta.bestand) {
       r.snelheid = r.u.map((u, i) => Math.hypot(u, r.v[i]));
     } else {
       r.waarden = naarGetallen(j.waarden);
+      if (j.sneeuw) r.sneeuw = Float32Array.from(j.sneeuw);   // deel dat als sneeuw valt, 0–1
     }
     rasters.set(bestand, r);
   }
@@ -213,6 +214,13 @@ function bolPunten(maat, rand) {
   return p;
 }
 
+// Twee kleuren (ABGR) mengen: f = 0 geeft a, f = 1 geeft b.
+function mengPixel(a, b, f) {
+  const g = 1 - f;
+  return (((((a >>> 24) * g + (b >>> 24) * f) | 0) << 24) | ((((a >> 16) & 255) * g + ((b >> 16) & 255) * f) << 16)
+    | ((((a >> 8) & 255) * g + ((b >> 8) & 255) * f) << 8) | (((a & 255) * g + (b & 255) * f) | 0)) >>> 0;
+}
+
 function tekenKleurlaag(maat) {
   lapje.width = lapje.height = maat;
   const lctx = lapje.getContext('2d');
@@ -221,6 +229,8 @@ function tekenKleurlaag(maat) {
   const { raster, lut } = laag;
   const d = laag.waarden;
   const factor = LUT_EIND / (lut.max - lut.min);
+  const sneeuw = laag.sneeuw && $('sneeuw').checked ? laag.sneeuw : null;
+  const sTabel = sneeuw && laag.sneeuwLut.tabel;
   const p = bolPunten(maat, false);
   if (!p.lon) {                 // lengte en breedte één keer per beeldstand
     p.lon = new Float32Array(p.n); p.lat = new Float32Array(p.n);
@@ -232,6 +242,11 @@ function tekenKleurlaag(maat) {
     if (w !== w) continue;                         // geen waarde (NaN)
     let n = (w - lut.min) * factor;
     n = n < 0 ? 0 : n > LUT_EIND ? LUT_EIND : n | 0;
+    if (sneeuw) {                                  // regen, sneeuw of iets ertussen
+      const f = monster(raster, sneeuw, lon[k], lat[k]);
+      if (f >= 0.98) { px[idx[k]] = sTabel[n]; continue; }
+      if (f > 0.02) { px[idx[k]] = mengPixel(lut.tabel[n], sTabel[n], f); continue; }
+    }
     px[idx[k]] = lut.tabel[n];
   }
   lctx.putImageData(beeld, 0, 0);
@@ -770,10 +785,13 @@ function tekenKaart(snel, film = false) {
   }
 
   if ($('nacht').checked) tekenNacht();
+  const metStormen = stormen && stormen.length && $('stormen').checked;
+  if (metStormen) tekenStormbanen(snel);
 
   ectx.clearRect(0, 0, B, B);
   vast = meetTijdlabel();   // het vaste label gaat voor alles: andere labels wijken ervoor
-  plaatsSteden();   // eerst de steden: die hebben voorrang op de labels van de isobaren
+  stormKaders = metStormen ? tekenStormsymbolen() : [];   // stormen gaan voor: steden wijken uit
+  plaatsSteden();   // dan de steden: die hebben voorrang op de labels van de isobaren
   if (druk && $('isobaren').checked) tekenIsobaren(snel, film);
   tekenTijdlabel();
 }
@@ -1043,7 +1061,7 @@ function tekenIsobaren(snel, film) {
 
   // Labels mogen elkaar nooit raken. Volgorde van voorrang: steden (staan al
   // vast), dan de H- en L-kernen, dan de waarden op de lijnen.
-  const bezet = stedenInBeeld.flatMap((s) => s.kaders);
+  const bezet = stedenInBeeld.flatMap((s) => s.kaders).concat(stormKaders);
   if (vast) bezet.push(vast.kader);
   const past = (kader) => !bezet.some((b) => raakt(kader, b));
   const inBeeld = (rand) => sx > rand && sx < B - rand && sy > rand && sy < B - rand
@@ -1101,6 +1119,108 @@ function tekenIsobaren(snel, film) {
       }
     }
   }
+}
+
+// ---------------------------------------------------------------- tropische stormen
+
+// Uit data/stormen.json (GDACS): per storm de baan (gemeten en verwacht), de gebieden
+// met windkracht vanaf 60, 90 en 120 km/u en de plek waar hij nu is.
+let stormen = null, stormBron = null;
+let stormKaders = [];          // plek van de stormlabels, zodat andere labels uitwijken
+const STORMKLEUR = { Red: '#e4321b', Orange: '#f08a2c', Green: '#2f9e5b' };
+const ZONEKLEUR = { 60: 'rgba(245, 209, 66, 0.22)', 90: 'rgba(240, 138, 44, 0.28)', 120: 'rgba(228, 50, 27, 0.32)' };
+
+// Pad langs lengte/breedte-punten; achter de bol wordt het pad onderbroken.
+function padLangs(c, punten, dicht) {
+  let bezig = false, alles = true;
+  for (const [lon, lat] of punten) {
+    if (!naarBeeld(lon, lat)) { bezig = false; alles = false; continue; }
+    if (bezig) c.lineTo(sx, sy); else { c.moveTo(sx, sy); bezig = true; }
+  }
+  if (dicht && alles) c.closePath();
+  return alles;
+}
+
+function tekenStormbanen(snel) {
+  ctx.save();
+  // windgebieden, de grootste (60 km/u) eerst
+  for (const s of stormen) {
+    for (const z of [...s.zones].sort((a, b) => a.wind - b.wind)) {
+      ctx.beginPath();
+      let heel = true;
+      for (const ring of z.ringen) heel = padLangs(ctx, ring, true) && heel;
+      if (!heel) continue;            // deels achter de bol: niet vullen, dat geeft vlekken
+      ctx.fillStyle = ZONEKLEUR[z.wind] || ZONEKLEUR[60];
+      ctx.fill('evenodd');
+    }
+  }
+  // de baan: gemeten doorgetrokken, verwacht gestippeld; wit met een donkere rand
+  ctx.lineJoin = ctx.lineCap = 'round';
+  for (const verwacht of [false, true]) {
+    ctx.beginPath();
+    for (const s of stormen) for (const b of s.banen) if (b.verwachting === verwacht) padLangs(ctx, b.punten);
+    ctx.setLineDash(verwacht ? [10, 9] : []);
+    ctx.strokeStyle = 'rgba(0, 0, 0, 0.35)';
+    ctx.lineWidth = 6;
+    ctx.stroke();
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+// Het bekende stormteken: een gekleurde schijf met twee witte armen eromheen.
+function stormteken(c, x, y, r, kleur) {
+  c.save();
+  c.translate(x, y);
+  c.beginPath();
+  c.arc(0, 0, r, 0, 2 * Math.PI);
+  c.fillStyle = kleur;
+  c.fill();
+  c.lineWidth = 3;
+  c.strokeStyle = '#fff';
+  c.stroke();
+  c.lineCap = 'round';
+  c.lineWidth = r * 0.26;
+  for (const hoek of [0, Math.PI]) {
+    c.save();
+    c.rotate(hoek);
+    c.beginPath();
+    c.moveTo(r * 0.3, -r * 0.05);
+    c.quadraticCurveTo(r * 0.72, -r * 0.18, r * 0.58, -r * 0.7);
+    c.stroke();
+    c.restore();
+  }
+  c.beginPath();
+  c.arc(0, 0, r * 0.22, 0, 2 * Math.PI);
+  c.fillStyle = '#fff';
+  c.fill();
+  c.restore();
+}
+
+// Teken en naam met windkracht; geeft de plek van de labels terug.
+function tekenStormsymbolen() {
+  const kaders = [];
+  const R = 34, H = 46;
+  // de zwaarste storm eerst; een storm die een andere zou overlappen valt af
+  for (const s of [...stormen].sort((a, b) => b.wind - a.wind)) {
+    if (!s.positie || !naarBeeld(s.positie[0], s.positie[1])) continue;
+    const x = sx, y = sy;
+    ectx.font = `600 ${Math.round(H * 0.68)}px "Effra CC", sans-serif`;
+    const bNaam = Math.ceil(ectx.measureText(s.naam).width + H * 0.55);
+    const wind = s.wind ? `${s.wind} km/u` : '';
+    const bWind = wind ? Math.ceil(ectx.measureText(wind).width + H * 0.55) : 0;
+    const links = x + R + 12;
+    const eigen = [[x - R - 6, y - R - 6, x + R + 6, y + R + 6],
+      [links, y - H, links + Math.max(bNaam, bWind), y + (wind ? H : 0)]];
+    if (eigen.some((e) => kaders.some((k) => raakt(k, e)))) continue;
+    stormteken(ectx, x, y, R, STORMKLEUR[s.niveau] || STORMKLEUR.Green);
+    label(links + bNaam / 2, y - H / 2, s.naam, '#fff', '#1c1c1c', H, bNaam);
+    if (wind) label(links + bWind / 2, y + H / 2, wind, '#1c1c1c', '#fff', H, bWind);
+    kaders.push(...eigen);
+  }
+  return kaders;
 }
 
 // ---------------------------------------------------------------- steden
@@ -1185,6 +1305,7 @@ function plaatsSteden() {
       [lx - 6, s.y - VAK / 2 - 6, rechts + 6, onder + 6],
     ];
     if (vast && s.kaders.some((k) => raakt(k, vast.kader))) continue;
+    if (s.kaders.some((k) => stormKaders.some((st) => raakt(k, st)))) continue;
     if (stedenInBeeld.some((ander) => s.kaders.some((k) => ander.kaders.some((a) => raakt(k, a))))) continue;
     stedenInBeeld.push(s);
   }
@@ -1314,6 +1435,7 @@ function toonTijd(film) {
   if (laag && laag.eigen && reeksen.has(laag.meta.id)) {
     meng(reeksen.get(laag.meta.id), 'waarden', laag.waarden);
     if (laag.glad) strijkGlad(laag.waarden, laag.raster.nx, laag.raster.ny, laag.glad);
+    if (laag.sneeuw) meng(reeksen.get(laag.meta.id), 'sneeuw', laag.sneeuw);
   }
   if (drukRaster && reeksen.has('luchtdruk') && $('isobaren').checked) {
     // Isobaren uitrekenen kost tientallen milliseconden. Tijdens afspelen schuiven
@@ -1703,19 +1825,28 @@ function metBron(naam, bron) {
   return /\)$/.test(naam) ? naam.replace(/\)$/, `, ${kort})`) : `${naam} (${kort})`;
 }
 
-function tekenLegenda() {
-  $('legenda').hidden = !laag || !laag.lut;
-  if (!laag || !laag.lut) return;
-  const balk = $('legenda-balk'), bctx = balk.getContext('2d');
+// Kleurbalk van een opzoektabel in een canvas, op de plekken van de legenda.
+function vulBalk(balk, lut) {
+  const bctx = balk.getContext('2d');
   const beeld = bctx.createImageData(balk.width, 1);
   const px = new Uint32Array(beeld.data.buffer);
-  const { min, max, plek, waardeOp } = laag.lut;
   for (let i = 0; i < balk.width; i++) {
-    const w = waardeOp(i / (balk.width - 1));
-    px[i] = laag.lut.tabel[Math.round((w - min) / (max - min) * LUT_EIND)];
+    const w = lut.waardeOp(i / (balk.width - 1));
+    px[i] = lut.tabel[Math.round((w - lut.min) / (lut.max - lut.min) * LUT_EIND)];
   }
   bctx.clearRect(0, 0, balk.width, balk.height);
   for (let y = 0; y < balk.height; y++) bctx.putImageData(beeld, 0, y);
+}
+
+function tekenLegenda() {
+  $('legenda').hidden = !laag || !laag.lut;
+  $('sneeuwkeuze').hidden = !(laag && laag.sneeuwLut);
+  if (!laag || !laag.lut) return;
+  const metSneeuw = !!(laag.sneeuwLut && $('sneeuw').checked);
+  $('legenda-sneeuw').hidden = $('legenda-uitleg').hidden = !metSneeuw;
+  vulBalk($('legenda-balk'), laag.lut);
+  if (metSneeuw) vulBalk($('legenda-sneeuwbalk'), laag.sneeuwLut);
+  const { min, max, plek } = laag.lut;
   const decimalen = max - min < 0.5 ? 2 : max - min < 5 ? 1 : 0;
   $('legenda-streepjes').innerHTML = laag.streepjes.map((w, i, alle) =>
     `<span style="left:${plek(w) * 100}%">${getal(w, laag.lut.gelijk && !Number.isInteger(w) ? 1 : decimalen)}${i === alle.length - 1 ? ' ' + laag.meta.eenheid : ''}</span>`).join('');
@@ -1728,6 +1859,7 @@ function toonBron() {
   if (meta && meta.id === 'eigen') regels.push(meta.bron + (meta.tijd ? ` · ${tijdTekst(meta.tijd)}` : ''));
   else if (meta) regels.push(`${meta.bron} · geldig ${tijdTekst(reeks ? huidigeTijd() : meta.tijd)}`);
   if (wolken && $('wolken').checked) regels.push(`Wolken: ${wolken.bron} · ${tijdTekst(wolken.tijd)}`);
+  if (stormen && stormen.length && $('stormen').checked) regels.push(`Stormen: ${stormBron.bron} · ${tijdTekst(stormBron.tijd)}`);
   $('bron').innerHTML = regels.join('<br>');
 }
 
@@ -1751,6 +1883,10 @@ async function kiesLaag(id) {
       lut: maakLut(vorm.schaal, vorm.gelijk), streepjes: vorm.streepjes, glad: vorm.glad || 0,
     };
     if (laag.glad) strijkGlad(laag.waarden, raster.nx, raster.ny, laag.glad);
+    if (raster.sneeuw) {          // neerslag met sneeuw: tweede kleurschaal op dezelfde waarden
+      laag.sneeuw = Float32Array.from(raster.sneeuw);
+      laag.sneeuwLut = maakLut(LAGEN.sneeuw.schaal, true);
+    }
   }
   tekenLegenda();
   if (tijd.pos > 0 || tijd.speelt) { await laadReeksen(); toonTijd(tijd.speelt); } else { toonBron(); ververs(); }
@@ -1832,6 +1968,8 @@ function koppelBediening() {
   $('isobaren').addEventListener('change', () => { if (tijd.pos > 0) toonTijd(false); else ververs(); });
   $('steden').addEventListener('change', ververs);
   $('relief').addEventListener('change', ververs);
+  $('stormen').addEventListener('change', () => { toonBron(); ververs(); });
+  $('sneeuw').addEventListener('change', () => { tekenLegenda(); ververs(); });
   $('grenzen').addEventListener('change', ververs);
   $('alleenland').addEventListener('change', ververs);
   $('nacht').addEventListener('change', ververs);
@@ -1961,6 +2099,16 @@ fetch('data/steden.json', { cache: 'no-cache' }).then((r) => r.json())
   .catch(() => { $('steden').closest('label').hidden = true; });
 laadBeeld('geo/relief.jpg').then((b) => { relief = b; ververs(); })
   .catch(() => { $('relief').closest('label').hidden = true; });
+fetch('data/stormen.json', { cache: 'no-cache' }).then((r) => r.json())
+  .then((j) => {
+    stormen = j.stormen;
+    stormBron = j;
+    const tekst = $('stormen').closest('label').querySelector('.stormtal');
+    tekst.textContent = stormen.length ? '' : ' – nu geen actief';
+    $('stormen').disabled = !stormen.length;
+    toonBron(); ververs();
+  })
+  .catch(() => { $('stormen').closest('label').hidden = true; });
 fetch('data/wolken.json', { cache: 'no-cache' }).then((r) => r.json())
   .then(async (meta) => { wolken = { ...await laadBeeld('data/wolken.png?' + meta.tijd), ...meta }; toonBron(); ververs(); })
   .catch(() => { $('wolken').closest('label').hidden = true; });

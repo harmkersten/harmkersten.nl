@@ -40,6 +40,46 @@ export const LAGEN = {
     gelijk: true,
     glad: 1,
   },
+  // Sneeuw: hetzelfde deel van de neerslag, maar waar het als sneeuw valt (afgeleid
+  // van de temperatuur). Zelfde stappen als de neerslag, zodat de legenda's gelijk
+  // lopen; van licht lila naar diep paars (wit valt weg tegen de wolken). Waarden in mm water per uur.
+  sneeuw: {
+    schaal: [
+      [0, '#d9c8ff', 0], [0.324, '#d9c8ff', 0.85], [0.5, '#cbb4ff'], [0.8, '#bca0fc'],
+      [1.2, '#ad8cf8'], [1.8, '#9e78f2'], [2.5, '#8f65ea'], [3.5, '#8053e0'], [5, '#7042d4'],
+      [6.5, '#6234c4'], [8, '#5529b2'], [10, '#48209e'], [14, '#3c1888'], [19, '#311272'],
+      [25, '#270d5e'], [30, '#1e094c'],
+    ],
+    gelijk: true,
+  },
+  // Golfhoogte (significant, in meters): rustige zee doorzichtig, dan cyaan en groen,
+  // vanaf 4 m geel en oranje, storm op zee rood tot paars.
+  golven: {
+    schaal: [
+      [0, '#56c3e0', 0], [0.5, '#56c3e0', 0.35], [1, '#56c3e0', 0.8], [2, '#5fd39a'],
+      [3, '#c8e055'], [4, '#f2c43a'], [6, '#f08a2c'], [8, '#e0402a'], [10, '#b0206a'], [14, '#6a1a8a'],
+    ],
+    streepjes: [0, 2, 4, 6, 8, 10, 14],
+  },
+  zeewater: {
+    schaal: [
+      [-2, '#4a1486'], [0, '#2a4fa8'], [5, '#3f8fd0'], [10, '#5fc0d8'], [15, '#8ad6a0'],
+      [20, '#f5e27a'], [25, '#f5a03a'], [28, '#e0502a'], [32, '#8a1020'],
+    ],
+    streepjes: [0, 10, 20, 30],
+  },
+  // afwijking ten opzichte van het gemiddelde 1991-2020: blauw kouder, rood warmer
+  zeewaterafwijking: {
+    schaal: [
+      [-4, '#1f4f9e'], [-2, '#5d9bd6'], [-0.5, '#e6edf3'], [0.5, '#f4ebe4'],
+      [2, '#ee7f55'], [4, '#b8221a'],
+    ],
+    streepjes: [-4, -2, 0, 2, 4],
+  },
+  zeeijs: {
+    schaal: [[0, '#ffffff', 0], [15, '#ffffff', 0.35], [50, '#f2f7fc', 0.75], [100, '#ffffff', 0.95]],
+    streepjes: [0, 50, 100],
+  },
   vochtigheid: {
     schaal: [[0, '#c98a3d'], [40, '#f1e3b0'], [70, '#a8d8c8'], [100, '#1f5fa8']],
     streepjes: [0, 25, 50, 75, 100],

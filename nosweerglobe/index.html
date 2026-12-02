@@ -33,7 +33,9 @@
         <label class="check"><input type="checkbox" id="satelliet"> Satellietkaart (NASA Blue Marble)</label>
         <label class="check"><input type="checkbox" id="relief" checked> Reliëf (Natural Earth)</label>
         <label class="check"><input type="checkbox" id="grenzen" checked> Landsgrenzen (Natural Earth)</label>
+        <label class="check" id="sneeuwkeuze" hidden><input type="checkbox" id="sneeuw" checked> Sneeuw apart kleuren (afgeleid van de temperatuur, NOAA GFS)</label>
         <label class="check"><input type="checkbox" id="wolken"> Wolken (satelliet, EUMETSAT)</label>
+        <label class="check"><input type="checkbox" id="stormen" checked> Tropische stormen (GDACS)<span class="stormtal"></span></label>
         <label class="check"><input type="checkbox" id="nacht"> Dag en nacht</label>
         <label class="check"><input type="checkbox" id="wind"> Wind als bewegende lijnen (NOAA GFS)</label>
         <label class="check"><input type="checkbox" id="isobaren"> Isobaren met H en L (NOAA GFS)</label>
@@ -41,7 +43,11 @@
         <label class="check"><input type="checkbox" id="tijdlabel" checked> Label met dag en tijd</label>
         <div id="legenda" class="legenda" hidden>
           <canvas id="legenda-balk" width="600" height="24"></canvas>
+          <div id="legenda-sneeuw" hidden>
+            <canvas id="legenda-sneeuwbalk" width="600" height="24"></canvas>
+          </div>
           <div id="legenda-streepjes" class="legenda-streepjes"></div>
+          <div id="legenda-uitleg" class="legenda-uitleg" hidden>Boven regen, onder sneeuw (mm water per uur)</div>
         </div>
         <p id="bron" class="hint"></p>
         <div id="meldingen" class="meldingen"></div>
