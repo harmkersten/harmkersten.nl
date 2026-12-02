@@ -34,6 +34,169 @@ let midX = MIDDEN, midY = MIDDEN;
 const pad = d3.geoPath(projectie, ctx);
 
 const geo = { land: null, landGrof: null, grenzen: null, grenzenGrof: null, dieptes: null, dieptesGrof: null, meren: null };
+
+// ---- kaartvormen vereenvoudigen naar wat er op deze zoomstand te zien is
+// De fijne kaart (Natural Earth 50m, zeedieptes) heeft veel meer punten dan er pixels
+// zijn: bij de beginstand is een pixel ruim 0,1°. Elke keer al die punten projecteren
+// kostte ruim 150 ms per scherp beeld. Daarom per zoomniveau een vereenvoudigde
+// versie (Douglas-Peucker, tot ruim een halve pixel), eenmalig uitgerekend en bewaard.
+const VORM_NIVEAUS = [0.1, 0.05, 0.025, 0.0125];   // toegestane afwijking in graden
+
+function vereenvoudigLijn(punten, tol, dicht) {
+  const n = punten.length;
+  if (n <= (dicht ? 4 : 2)) return punten;
+  const houd = new Uint8Array(n);
+  houd[0] = houd[n - 1] = 1;
+  const stapel = [0, n - 1], t2 = tol * tol;
+  while (stapel.length) {
+    const eind = stapel.pop(), begin = stapel.pop();
+    const [ax, ay] = punten[begin], [bx, by] = punten[eind];
+    const dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy;
+    let verst = -1, max = t2;
+    for (let i = begin + 1; i < eind; i++) {
+      const [px, py] = punten[i];
+      let t = l2 ? ((px - ax) * dx + (py - ay) * dy) / l2 : 0;
+      t = t < 0 ? 0 : t > 1 ? 1 : t;
+      const ex = px - ax - t * dx, ey = py - ay - t * dy, d2 = ex * ex + ey * ey;
+      if (d2 > max) { max = d2; verst = i; }
+    }
+    if (verst > 0) { houd[verst] = 1; stapel.push(begin, verst, verst, eind); }
+  }
+  const uit = [];
+  for (let i = 0; i < n; i++) if (houd[i]) uit.push(punten[i]);
+  return uit;
+}
+
+function vereenvoudig(g, tol) {
+  if (!g) return g;
+  const ring = (r) => vereenvoudigLijn(r, tol, true);
+  const vlak = (rings) => rings.map(ring).filter((r, i) => i > 0 ? r.length >= 4 : true);
+  switch (g.type) {
+    case 'Polygon': return { type: 'Polygon', coordinates: vlak(g.coordinates) };
+    case 'MultiPolygon': return { type: 'MultiPolygon', coordinates: g.coordinates.map(vlak).filter((v) => v[0].length >= 4) };
+    case 'LineString': return { type: 'LineString', coordinates: vereenvoudigLijn(g.coordinates, tol, false) };
+    case 'MultiLineString': return { type: 'MultiLineString', coordinates: g.coordinates.map((l) => vereenvoudigLijn(l, tol, false)) };
+    case 'Feature': return { ...g, geometry: vereenvoudig(g.geometry, tol) };
+    case 'FeatureCollection': return { ...g, features: g.features.map((f) => vereenvoudig(f, tol)) };
+    case 'GeometryCollection': return { ...g, geometries: g.geometries.map((x) => vereenvoudig(x, tol)) };
+    default: return g;
+  }
+}
+
+// ---- snel tekenen van kaartvlakken en -lijnen
+// d3.geoPath knipt elke vorm netjes af op de rand van de bol, maar rekent daarvoor
+// elk punt door, ook alles wat achter de bol ligt (±0,5 µs per punt; de zeedieptes
+// alleen al hebben 160.000 punten). Daarom per vlak vooraf: de punten als eenheids-
+// vectoren en een kapje (middelpunt + straal) dat het hele vlak omvat. Bij het tekenen:
+// - ligt het kapje achter de bol of buiten beeld: overslaan;
+// - ligt het helemaal aan de voorkant: zelf projecteren (een paar vermenigvuldigingen
+//   per punt) en punten die minder dan een halve pixel opschuiven overslaan;
+// - alleen wat over de rand van de bol loopt gaat nog via d3.
+const voorbereid = new WeakMap();
+
+function delenVan(g, soort, uit = []) {
+  if (!g) return uit;
+  if (g.type === 'Feature') return delenVan(g.geometry, soort, uit);
+  if (g.type === 'FeatureCollection') { for (const f of g.features) delenVan(f, soort, uit); return uit; }
+  if (g.type === 'GeometryCollection') { for (const x of g.geometries) delenVan(x, soort, uit); return uit; }
+  if (soort === 'vlak' && g.type === 'Polygon') uit.push(g.coordinates);
+  if (soort === 'vlak' && g.type === 'MultiPolygon') uit.push(...g.coordinates);
+  if (soort === 'lijn' && g.type === 'LineString') uit.push([g.coordinates]);
+  if (soort === 'lijn' && g.type === 'MultiLineString') for (const l of g.coordinates) uit.push([l]);
+  return uit;
+}
+
+function bereidVoor(g, soort) {
+  let lijst = voorbereid.get(g);
+  if (lijst) return lijst;
+  lijst = delenVan(g, soort).map((ringen) => {
+    let mx = 0, my = 0, mz = 0, n = 0;
+    const xyz = ringen.map((ring) => {
+      const a = new Float32Array(ring.length * 3);
+      ring.forEach(([lon, lat], i) => {
+        const l = lon * RAD, f = lat * RAD, cf = Math.cos(f);
+        a[i * 3] = cf * Math.cos(l); a[i * 3 + 1] = cf * Math.sin(l); a[i * 3 + 2] = Math.sin(f);
+        mx += a[i * 3]; my += a[i * 3 + 1]; mz += a[i * 3 + 2]; n++;
+      });
+      return a;
+    });
+    const lengte = Math.hypot(mx, my, mz) || 1;
+    mx /= lengte; my /= lengte; mz /= lengte;
+    let minCos = 1;                       // de verste hoek tot het middelpunt
+    for (const a of xyz) for (let i = 0; i < a.length; i += 3) {
+      const c = a[i] * mx + a[i + 1] * my + a[i + 2] * mz;
+      if (c < minCos) minCos = c;
+    }
+    const straal = Math.min(Math.PI, Math.acos(Math.max(-1, minCos)) + 0.02);   // marge voor gebogen randen
+    return { ringen, xyz, mx, my, mz, sinR: Math.sin(Math.min(straal, Math.PI / 2)), groot: straal >= Math.PI / 2 };
+  });
+  voorbereid.set(g, lijst);
+  return lijst;
+}
+
+// Voegt de vlakken van g toe aan het pad van c (zelf beginPath en fill/stroke doen).
+function vlakkenPad(c, g, soort = 'vlak') {
+  if (!g) return;
+  const R = zicht.R, { cx, cy, cz, ex, ey, nx, ny, nz } = as;
+  const vorigeContext = pad.context();
+  for (const d of bereidVoor(g, soort)) {
+    const kijk = d.mx * cx + d.my * cy + d.mz * cz;            // cosinus van de hoek met de kijkrichting
+    if (!d.groot && kijk < -d.sinR) continue;                   // helemaal achter de bol
+    if (!d.groot && kijk > 0) {                                 // buiten beeld (ingezoomd)?
+      const px = midX + R * (d.mx * ex + d.my * ey), py = midY - R * (d.mx * nx + d.my * ny + d.mz * nz);
+      const r = R * d.sinR + 2;
+      if (px + r < 0 || px - r > B || py + r < 0 || py - r > B) continue;
+    }
+    if (!d.groot && kijk > d.sinR) {                            // helemaal aan de voorkant: zelf
+      for (const a of d.xyz) {
+        let lx = 1e9, ly = 1e9;
+        const laatste = a.length - 3;
+        for (let i = 0; i <= laatste; i += 3) {
+          const X = a[i], Y = a[i + 1], Z = a[i + 2];
+          const x = midX + R * (X * ex + Y * ey), y = midY - R * (X * nx + Y * ny + Z * nz);
+          if (i === 0) c.moveTo(x, y);
+          else if (i === laatste || Math.abs(x - lx) + Math.abs(y - ly) > 0.6) c.lineTo(x, y);
+          else continue;
+          lx = x; ly = y;
+        }
+        if (soort === 'vlak') c.closePath();
+      }
+      continue;
+    }
+    if (soort === 'lijn') {                                     // lijn over de rand: onderbreken
+      for (const a of d.xyz) {
+        let bezig = false;
+        for (let i = 0; i < a.length; i += 3) {
+          const X = a[i], Y = a[i + 1], Z = a[i + 2];
+          if (X * cx + Y * cy + Z * cz <= 0) { bezig = false; continue; }
+          const x = midX + R * (X * ex + Y * ey), y = midY - R * (X * nx + Y * ny + Z * nz);
+          if (bezig) c.lineTo(x, y); else { c.moveTo(x, y); bezig = true; }
+        }
+      }
+      continue;
+    }
+    pad.context(c);                                             // vlak over de rand: netjes via d3
+    pad({ type: 'Polygon', coordinates: d.ringen });
+  }
+  pad.context(vorigeContext);
+}
+
+// tijdens slepen: de meren op de grofste stand (die kaart heeft geen grove versie)
+let merenGrof = null;
+function vereenvoudigdGrof(vorm) {
+  return merenGrof || (merenGrof = vereenvoudig(vorm, 0.2));
+}
+
+const vormOpslag = new WeakMap();   // vorm -> [versie per niveau]
+function opZoom(vorm) {
+  if (!vorm) return vorm;
+  const tol = 0.6 * DEG / zicht.R;              // ruim een halve pixel, in graden
+  let niveau = VORM_NIVEAUS.findIndex((t) => t <= tol);
+  if (niveau < 0) return vorm;                  // ver ingezoomd: de volle kaart
+  let versies = vormOpslag.get(vorm);
+  if (!versies) vormOpslag.set(vorm, versies = []);
+  return versies[niveau] || (versies[niveau] = vereenvoudig(vorm, VORM_NIVEAUS[niveau]));
+}
 let index = null;               // inhoud van data/index.json
 const rasters = new Map();      // bestandsnaam -> geladen raster
 let laag = null;                // { meta, raster, lut } van de gekozen kleurlaag
@@ -221,6 +384,15 @@ function mengPixel(a, b, f) {
     | ((((a >> 8) & 255) * g + ((b >> 8) & 255) * f) << 8) | (((a & 255) * g + (b & 255) * f) | 0)) >>> 0;
 }
 
+// lengte en breedte bij de punten van bolPunten, één keer per beeldstand en maat
+function lonLatVan(p) {
+  if (!p.lon) {
+    p.lon = new Float32Array(p.n); p.lat = new Float32Array(p.n);
+    for (let k = 0; k < p.n; k++) { p.lon[k] = Math.atan2(p.Y[k], p.X[k]) * DEG; p.lat[k] = Math.asin(p.Z[k]) * DEG; }
+  }
+  return p;
+}
+
 function tekenKleurlaag(maat) {
   lapje.width = lapje.height = maat;
   const lctx = lapje.getContext('2d');
@@ -232,11 +404,8 @@ function tekenKleurlaag(maat) {
   const sneeuw = laag.sneeuw && $('sneeuw').checked ? laag.sneeuw : null;
   const sTabel = sneeuw && laag.sneeuwLut.tabel;
   const p = bolPunten(maat, false);
-  if (!p.lon) {                 // lengte en breedte één keer per beeldstand
-    p.lon = new Float32Array(p.n); p.lat = new Float32Array(p.n);
-    for (let k = 0; k < p.n; k++) { p.lon[k] = Math.atan2(p.Y[k], p.X[k]) * DEG; p.lat[k] = Math.asin(p.Z[k]) * DEG; }
-  }
-  const { lon, lat, idx } = p;
+  const { lon, lat } = lonLatVan(p);
+  const { idx } = p;
   for (let k = 0; k < p.n; k++) {
     const w = monster(raster, d, lon[k], lat[k]);
     if (w !== w) continue;                         // geen waarde (NaN)
@@ -323,30 +492,22 @@ function tekenBeeldlaag(beeld, tabel, maat, knip) {
   const uit = lctx.createImageData(maat, maat);
   const px = new Uint32Array(uit.data.buffer);
   const { w, h, d } = beeld;
-  const stap = B / maat, R = zicht.R;
-  const vanX = Math.max(0, Math.floor((midX - R) / stap)), totX = Math.min(maat, Math.ceil((midX + R) / stap));
-  const vanY = Math.max(0, Math.floor((midY - R) / stap)), totY = Math.min(maat, Math.ceil((midY + R) / stap));
-  for (let j = vanY; j < totY; j++) {
-    const py = (midY - (j + 0.5) * stap) / R;
-    for (let i = vanX; i < totX; i++) {
-      const pxx = ((i + 0.5) * stap - midX) / R;
-      const afstand = pxx * pxx + py * py;
-      if (afstand > 1) continue;
-      const pz = Math.sqrt(1 - afstand);
-      const X = pxx * as.ex + py * as.nx + pz * as.cx;
-      const Y = pxx * as.ey + py * as.ny + pz * as.cy;
-      const Z = py * as.nz + pz * as.cz;
-      // vloeiend tussen de vier omliggende pixels van het plaatje
-      let u = (Math.atan2(Y, X) / Math.PI + 1) / 2 * w - 0.5;
-      let v = (0.5 - Math.asin(Z) / Math.PI) * h - 0.5;
-      if (u < 0) u += w;
-      if (v < 0) v = 0; else if (v > h - 1) v = h - 1;
-      const u0 = u | 0, v0 = v | 0, u1 = (u0 + 1) % w, v1 = v0 + 1 < h ? v0 + 1 : v0;
-      const fu = u - u0, fv = v - v0;
-      const boven = d[v0 * w + u0] * (1 - fu) + d[v0 * w + u1] * fu;
-      const onder = d[v1 * w + u0] * (1 - fu) + d[v1 * w + u1] * fu;
-      px[j * maat + i] = tabel[(boven * (1 - fv) + onder * fv + 0.5) | 0];
-    }
+  // lengte en breedte per pixel delen de lagen op dezelfde maat (kleurlaag, wolken,
+  // reliëf): de goniometrie (atan2, asin) gebeurt zo maar één keer per beeldstand
+  const p = bolPunten(maat, false);
+  const { lon, lat } = lonLatVan(p);
+  const fu0 = w / 360, fv0 = h / 180;
+  for (let k = 0; k < p.n; k++) {
+    // vloeiend tussen de vier omliggende pixels van het plaatje
+    let u = (lon[k] + 180) * fu0 - 0.5;
+    let v = (90 - lat[k]) * fv0 - 0.5;
+    if (u < 0) u += w;
+    if (v < 0) v = 0; else if (v > h - 1) v = h - 1;
+    const u0 = u | 0, v0 = v | 0, u1 = u0 + 1 < w ? u0 + 1 : 0, v1 = v0 + 1 < h ? v0 + 1 : v0;
+    const fu = u - u0, fv = v - v0;
+    const boven = d[v0 * w + u0] * (1 - fu) + d[v0 * w + u1] * fu;
+    const onder = d[v1 * w + u0] * (1 - fu) + d[v1 * w + u1] * fu;
+    px[p.idx[k]] = tabel[(boven * (1 - fv) + onder * fv + 0.5) | 0];
   }
   lctx.putImageData(uit, 0, 0);
   ctx.save();
@@ -600,35 +761,39 @@ function tekenBasis(snel) {
   ctx.fillStyle = STIJL.water;
   ctx.fill();
 
-  const dieptes = snel ? geo.dieptesGrof : geo.dieptes || geo.dieptesGrof;
+  // de fijne zeedieptes zijn pas vanaf twee keer inzoomen echt anders dan de grove,
+  // maar kosten bijna twintig keer zoveel tijd
+  const dieptes = snel || zicht.R < 2 * BEGIN.R ? geo.dieptesGrof : geo.dieptes || geo.dieptesGrof;
   if (dieptes) {
     for (const [diepte, vorm] of dieptes) {
       ctx.beginPath();
-      pad(vorm);
+      vlakkenPad(ctx, vorm);
       ctx.fillStyle = STIJL.dieptes[diepte];
       ctx.fill();
     }
   }
 
-  const land = snel ? geo.landGrof : geo.land || geo.landGrof;
+  const land = snel ? geo.landGrof : opZoom(geo.land) || geo.landGrof;
   if (land) {
     ctx.beginPath();
-    pad(land);
+    vlakkenPad(ctx, land);
     ctx.fillStyle = STIJL.land;
     ctx.fill();
     const nederland = snel ? geo.nederlandGrof : geo.nederland || geo.nederlandGrof;
     if (nederland) {            // Nederland lichter dan de rest van het land
       ctx.beginPath();
-      pad(nederland);
+      vlakkenPad(ctx, nederland);
       ctx.fillStyle = STIJL.nederland;
       ctx.fill();
     }
+    // reliëf is zachte schaduw: op de halve resolutie (en vergroot) niet van echt te onderscheiden;
+    // dezelfde maat als kleurlaag en wolken, zodat ze de rekensom per pixel delen
     if (relief && $('relief').checked) {
-      tekenBeeldlaag(relief, RELIEF_TABEL, snel ? 480 : B, () => pad(land));
+      tekenBeeldlaag(relief, RELIEF_TABEL, snel ? 384 : B / 2, () => vlakkenPad(ctx, land));
     }
     if (geo.meren) {            // onder meer het IJsselmeer
       ctx.beginPath();
-      pad(geo.meren);
+      vlakkenPad(ctx, snel ? vereenvoudigdGrof(geo.meren) : geo.meren);
       ctx.fillStyle = STIJL.water;
       ctx.fill();
     }
@@ -706,13 +871,13 @@ function tekenGrenzen(c, land, grenzen) {
   c.lineJoin = 'round';
   if (laag) {                   // onder een kleurlaag is de kust anders niet te zien
     c.beginPath();
-    pad(land);
+    vlakkenPad(c, land);
     c.lineWidth = 1.2;
     c.stroke();
   }
   if (!$('grenzen').checked) return;
   c.beginPath();
-  pad(grenzen);
+  vlakkenPad(c, grenzen, 'lijn');
   c.lineWidth = 1.4;
   c.stroke();
 }
@@ -722,7 +887,7 @@ const NEERSLAG_IDS = new Set(['neerslag', 'imerg']);
 // het satellietbeeld is één opname: alleen tonen bij het eerste tijdstip
 function tekenWolken(snel) {
   if (!wolken || !$('wolken').checked || tijd.pos >= 0.01) return;
-  tekenBeeldlaag(wolken, WOLKEN_TABEL, snel ? 384 : 1280,
+  tekenBeeldlaag(wolken, WOLKEN_TABEL, snel ? 384 : 960,
     () => ctx.arc(midX, midY, zicht.R, 0, 2 * Math.PI));
 }
 
@@ -739,7 +904,7 @@ function tekenKaart(snel, film = false) {
       basisKlopt = true;
     }
   }
-  const land = snel ? geo.landGrof : geo.land || geo.landGrof;
+  const land = snel ? geo.landGrof : opZoom(geo.land) || geo.landGrof;
 
   // neerslag ligt altijd bovenop de wolken; andere kleurlagen eronder
   const neerslagLaag = laag && NEERSLAG_IDS.has(laag.meta.id);
@@ -751,12 +916,12 @@ function tekenKaart(snel, film = false) {
     if (alleenLand) {
       ctx.save();
       ctx.beginPath();
-      pad(land);
+      vlakkenPad(ctx, land);
       ctx.clip();
       if (geo.meren) {          // alles behalve de meren: rechthoek met de meren als gaten
         ctx.beginPath();
         ctx.rect(0, 0, B, B);
-        pad(geo.meren);
+        vlakkenPad(ctx, snel ? vereenvoudigdGrof(geo.meren) : geo.meren);
         ctx.clip('evenodd');
       }
     }
@@ -766,7 +931,7 @@ function tekenKaart(snel, film = false) {
   }
   if (!neerslagLaag) tekenWolken(snel);
 
-  const grenzen = snel ? geo.grenzenGrof : geo.grenzen || geo.grenzenGrof;
+  const grenzen = snel ? geo.grenzenGrof : opZoom(geo.grenzen) || geo.grenzenGrof;
   if (land && grenzen) {
     if (snel) {
       tekenGrenzen(ctx, land, grenzen);
@@ -1364,7 +1529,14 @@ function ververs() {
     tekenWacht = requestAnimationFrame(() => { tekenWacht = 0; tekenKaart(true); });
   }
   clearTimeout(scherpWacht);
-  scherpWacht = setTimeout(() => { tekenKaart(false); herplaatsDeeltjes(); }, 180);
+  // Het scherpe beeld kost veel meer tijd dan een snel beeld. Tijdens het slepen
+  // wachten we ermee tot de muis los is; anders hapert het slepen bij elke korte pauze.
+  if (!sleept) planScherp(180);
+}
+
+function planScherp(wacht) {
+  clearTimeout(scherpWacht);
+  scherpWacht = setTimeout(() => { tekenKaart(false); herplaatsDeeltjes(); }, wacht);
 }
 
 // Alleen de lagen boven de ondergrond opnieuw tekenen (andere kleur, andere dekking).
@@ -1923,9 +2095,10 @@ function zetVerschuiving(dx, dy) {
 }
 
 function koppelBediening() {
-  let vorige = null;
+  let vorige = null, bewogen = false;
   stage.addEventListener('pointerdown', (ev) => {
     vorige = [ev.clientX, ev.clientY];
+    bewogen = false;
     sleept = true;
     stage.classList.add('sleept');
     stage.setPointerCapture(ev.pointerId);
@@ -1935,6 +2108,7 @@ function koppelBediening() {
     const maat = B / kaart.clientWidth;
     const dx = (ev.clientX - vorige[0]) * maat, dy = (ev.clientY - vorige[1]) * maat;
     vorige = [ev.clientX, ev.clientY];
+    bewogen = true;
     if (ev.shiftKey) {            // Shift ingedrukt: de bol verschuiven in plaats van draaien
       zetVerschuiving(zicht.dx + dx, zicht.dy + dy);
       return;
@@ -1943,7 +2117,11 @@ function koppelBediening() {
     zicht.lat = Math.max(-90, Math.min(90, zicht.lat + dy / zicht.R * DEG));
     ververs();
   });
-  const los = () => { vorige = null; sleept = false; stage.classList.remove('sleept'); };
+  const los = () => {
+    vorige = null; sleept = false; stage.classList.remove('sleept');
+    if (bewogen) planScherp(60);     // alleen na echt slepen, niet na een klik
+    bewogen = false;
+  };
   stage.addEventListener('pointerup', los);
   stage.addEventListener('pointercancel', los);
   stage.addEventListener('pointerleave', () => { $('aflezing').innerHTML = '&nbsp;'; });

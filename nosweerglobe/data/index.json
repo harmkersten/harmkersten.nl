@@ -1,5 +1,5 @@
 {
- "bijgewerkt": "2026-12-01T14:20:49Z",
+ "bijgewerkt": "2026-12-02T12:10:17Z",
  "lagen": [
   {
    "id": "golven",
@@ -297,6 +297,27 @@
     }
    ],
    "bestand": "pm25.json"
+  },
+  {
+   "id": "sneeuwdek",
+   "naam": "Sneeuwhoogte (geschat)",
+   "eenheid": "cm",
+   "soort": "scalar",
+   "tijd": "2026-11-28T12:00:00Z",
+   "bron": "NASA SMAP (L4 Snow Mass, via GIBS)",
+   "nx": 1280,
+   "ny": 640,
+   "dx": 0.28125,
+   "dy": -0.28125,
+   "lon0": -179.859375,
+   "lat0": 89.859375,
+   "stappen": [
+    {
+     "tijd": "2026-11-28T12:00:00Z",
+     "bestand": "sneeuwdek.json"
+    }
+   ],
+   "bestand": "sneeuwdek.json"
   },
   {
    "id": "temperatuur",

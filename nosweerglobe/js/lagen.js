@@ -52,6 +52,16 @@ export const LAGEN = {
     ],
     gelijk: true,
   },
+  // Sneeuwhoogte (geschat uit NASA SMAP, in cm): wit sneeuwdek dat bij meer sneeuw
+  // koel blauw wordt, zodat het afsteekt tegen het lichtgrijze land en de wolken.
+  sneeuwdek: {
+    schaal: [
+      [0, '#ffffff', 0], [1, '#ffffff', 0.45], [5, '#f7f9fc', 0.8], [10, '#eaf1f9'],
+      [20, '#d3e2f3'], [40, '#aec6e8'], [60, '#86a6da'], [80, '#5f82c6'],
+    ],
+    streepjes: [1, 5, 10, 20, 40, 60, 80],
+    gelijk: true,
+  },
   // Golfhoogte (significant, in meters): rustige zee doorzichtig, dan cyaan en groen,
   // vanaf 4 m geel en oranje, storm op zee rood tot paars.
   golven: {
