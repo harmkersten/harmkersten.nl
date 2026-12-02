@@ -67,9 +67,25 @@ function vereenvoudigLijn(punten, tol, dicht) {
   return uit;
 }
 
+// Oppervlak van een ring in lengte/breedte, met teken: het teken geeft de draairichting.
+function ringOppervlak(r) {
+  let s = 0;
+  for (let i = 0, j = r.length - 1; i < r.length; j = i++) s += r[j][0] * r[i][1] - r[i][0] * r[j][1];
+  return s / 2;
+}
+
 function vereenvoudig(g, tol) {
   if (!g) return g;
-  const ring = (r) => vereenvoudigLijn(r, tol, true);
+  // Een klein vlak kan bij vereenvoudigen tot een driehoekje met de andere draairichting
+  // worden. d3 leest dat als 'de hele wereld behalve dit vlak' en kleurt (aan de rand
+  // van de bol) alles: zo verdween tijdens slepen soms al het land onder één meertje.
+  // Draait de ring om of wordt hij bijna plat, dan houden we het origineel.
+  const ring = (r) => {
+    const v = vereenvoudigLijn(r, tol, true);
+    if (v === r) return r;
+    const a = ringOppervlak(r), b = ringOppervlak(v);
+    return Math.sign(a) !== Math.sign(b) || Math.abs(b) < Math.abs(a) * 0.5 ? r : v;
+  };
   const vlak = (rings) => rings.map(ring).filter((r, i) => i > 0 ? r.length >= 4 : true);
   switch (g.type) {
     case 'Polygon': return { type: 'Polygon', coordinates: vlak(g.coordinates) };
@@ -391,6 +407,36 @@ function lonLatVan(p) {
     for (let k = 0; k < p.n; k++) { p.lon[k] = Math.atan2(p.Y[k], p.X[k]) * DEG; p.lat[k] = Math.asin(p.Z[k]) * DEG; }
   }
   return p;
+}
+
+// Zee-ijs als vinkje: wit, dekking naar bedekking (%), over elke kleurlaag heen.
+let zeeijs = null;   // { meta, raster, lut }
+function tekenZeeijs(snel) {
+  if (!zeeijs || !$('zeeijs').checked) return;
+  const maat = snel ? 384 : 960;
+  lapje.width = lapje.height = maat;
+  const lctx = lapje.getContext('2d');
+  const beeld = lctx.createImageData(maat, maat);
+  const px = new Uint32Array(beeld.data.buffer);
+  const { raster, lut } = zeeijs, d = raster.waarden;
+  const factor = LUT_EIND / (lut.max - lut.min);
+  const p = bolPunten(maat, false);
+  const { lon, lat } = lonLatVan(p);
+  for (let k = 0; k < p.n; k++) {
+    if (lat[k] > -50 && lat[k] < 35) continue;      // zee-ijs ligt alleen ver naar de polen
+    const w = monster(raster, d, lon[k], lat[k]);
+    if (!(w > 0)) continue;                        // geen ijs of geen waarde (land)
+    const n = w >= lut.max ? LUT_EIND : ((w - lut.min) * factor) | 0;
+    px[p.idx[k]] = lut.tabel[n];
+  }
+  lctx.putImageData(beeld, 0, 0);
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(midX, midY, zicht.R, 0, 2 * Math.PI);
+  ctx.clip();
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(lapje, 0, 0, B, B);
+  ctx.restore();
 }
 
 function tekenKleurlaag(maat) {
@@ -908,7 +954,8 @@ function tekenKaart(snel, film = false) {
 
   // neerslag ligt altijd bovenop de wolken; andere kleurlagen eronder
   const neerslagLaag = laag && NEERSLAG_IDS.has(laag.meta.id);
-  if (neerslagLaag) tekenWolken(snel);
+  // zee-ijs ligt op de grond: boven de kleurlaag, onder de wolken
+  if (neerslagLaag) { tekenZeeijs(snel); tekenWolken(snel); }
 
   if (laag) {
     // optie: de kleurlaag alleen boven land, zonder de meren (zoals het IJsselmeer)
@@ -929,7 +976,7 @@ function tekenKaart(snel, film = false) {
     else tekenKleurlaag(snel ? 384 : film ? 480 : 960);
     if (alleenLand) ctx.restore();
   }
-  if (!neerslagLaag) tekenWolken(snel);
+  if (!neerslagLaag) { tekenZeeijs(snel); tekenWolken(snel); }
 
   const grenzen = snel ? geo.grenzenGrof : opZoom(geo.grenzen) || geo.grenzenGrof;
   if (land && grenzen) {
@@ -2030,6 +2077,7 @@ function toonBron() {
   const reeks = meta && meta.stappen && meta.stappen.length > 1;
   if (meta && meta.id === 'eigen') regels.push(meta.bron + (meta.tijd ? ` · ${tijdTekst(meta.tijd)}` : ''));
   else if (meta) regels.push(`${meta.bron} · geldig ${tijdTekst(reeks ? huidigeTijd() : meta.tijd)}`);
+  if (zeeijs && $('zeeijs').checked) regels.push(`Zee-ijs: ${zeeijs.meta.bron} · ${tijdTekst(zeeijs.meta.tijd)}`);
   if (wolken && $('wolken').checked) regels.push(`Wolken: ${wolken.bron} · ${tijdTekst(wolken.tijd)}`);
   if (stormen && stormen.length && $('stormen').checked) regels.push(`Stormen: ${stormBron.bron} · ${tijdTekst(stormBron.tijd)}`);
   $('bron').innerHTML = regels.join('<br>');
@@ -2166,6 +2214,7 @@ function koppelBediening() {
     ververs();
   });
   $('wolken').addEventListener('change', () => { toonBron(); ververs(); });
+  $('zeeijs').addEventListener('change', () => { toonBron(); ververs(); });
 
   $('speel').addEventListener('click', async () => {
     if (!tijd.speelt) await laadReeksen();
@@ -2250,7 +2299,14 @@ async function laadData() {
     }
     keuze.add(new Option(metBron('Windsnelheid', wind.meta.bron), 'windsnelheid'));
   }
-  for (const l of index.lagen) if (l.soort === 'scalar') keuze.add(new Option(metBron(l.naam, l.bron), l.id));
+  // zee-ijs staat niet in het menu maar is een vinkje (wit, over elke kleurlaag heen)
+  const ijsMeta = index.lagen.find((l) => l.id === 'zeeijs');
+  $('zeeijs').closest('label').hidden = !ijsMeta;
+  if (ijsMeta) laadRaster(ijsMeta).then((raster) => {
+    zeeijs = { meta: ijsMeta, raster, lut: maakLut(LAGEN.zeeijs.schaal) };
+    toonBron(); ververs();
+  });
+  for (const l of index.lagen) if (l.soort === 'scalar' && l.id !== 'zeeijs') keuze.add(new Option(metBron(l.naam, l.bron), l.id));
   const drukMeta = index.lagen.find((l) => l.id === 'luchtdruk');
   $('isobaren').closest('label').hidden = !drukMeta;
   if (drukMeta) {
