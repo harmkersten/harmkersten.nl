@@ -1006,6 +1006,7 @@ function tekenKaart(snel, film = false) {
   stormKaders = metStormen ? tekenStormsymbolen() : [];   // stormen gaan voor: steden wijken uit
   plaatsSteden();   // dan de steden: die hebben voorrang op de labels van de isobaren
   if (druk && $('isobaren').checked) tekenIsobaren(snel, film);
+  else werkDrukFadeBij([]);     // isobaren uit: H en L zacht laten verdwijnen
   tekenTijdlabel();
 }
 
@@ -1231,16 +1232,78 @@ function maakIsobaren(r, waarden = r.waarden, metKernen = true) {
 // Een NOS-label: gekleurd vlak met tekst, gecentreerd op (x, y). Labels staan
 // op een eigen laag bóven de windlijnen, zodat ze altijd leesbaar blijven.
 const ectx = $('etiketten').getContext('2d');
-function label(x, y, tekst, vlak, kleur, hoogte, breedte) {
-  ectx.font = `600 ${Math.round(hoogte * 0.68)}px "Effra CC", sans-serif`;
-  const b = breedte || Math.ceil(ectx.measureText(tekst).width + hoogte * 0.55);
-  ectx.fillStyle = vlak;
-  ectx.fillRect(Math.round(x - b / 2), Math.round(y - hoogte / 2), b, hoogte);
-  ectx.fillStyle = kleur;
-  ectx.textAlign = 'center';
-  ectx.textBaseline = 'middle';
-  ectx.fillText(tekst, x, y + hoogte * 0.04);
+function label(x, y, tekst, vlak, kleur, hoogte, breedte, c = ectx) {
+  c.font = `600 ${Math.round(hoogte * 0.68)}px "Effra CC", sans-serif`;
+  const b = breedte || Math.ceil(c.measureText(tekst).width + hoogte * 0.55);
+  c.fillStyle = vlak;
+  c.fillRect(Math.round(x - b / 2), Math.round(y - hoogte / 2), b, hoogte);
+  c.fillStyle = kleur;
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+  c.fillText(tekst, x, y + hoogte * 0.04);
   return b;
+}
+
+// ---- H en L vervagen, net als de plaatslabels
+// Welke kernen een label krijgen bepaalt tekenIsobaren (bij elk beeld); tekenen
+// gebeurt in tekenSteden, met een dekking die naar zijn doel loopt. Bij een nieuwe
+// berekening (afspelen van de tijd) wordt een kern gekoppeld aan de oude van
+// dezelfde soort in de buurt en schuift hij zacht naar zijn nieuwe plek.
+const drukFade = [];   // { hoog, waarde, lon, lat, doelLon, doelLat, a, doel }
+const KOPPEL_GRADEN = 8;
+
+function hoekTussen(lon1, lat1, lon2, lat2) {
+  const f1 = lat1 * RAD, f2 = lat2 * RAD;
+  const c = Math.sin(f1) * Math.sin(f2) + Math.cos(f1) * Math.cos(f2) * Math.cos((lon2 - lon1) * RAD);
+  return Math.acos(Math.max(-1, Math.min(1, c))) * DEG;
+}
+
+function werkDrukFadeBij(geplaatst) {
+  const vrij = new Set(drukFade);
+  for (const k of geplaatst) {
+    let beste = null, kleinste = KOPPEL_GRADEN;
+    for (const f of vrij) {
+      if (f.hoog !== k.hoog) continue;
+      const d = hoekTussen(f.doelLon, f.doelLat, k.lon, k.lat);
+      if (d < kleinste) { kleinste = d; beste = f; }
+    }
+    if (beste) vrij.delete(beste);
+    else drukFade.push(beste = { hoog: k.hoog, lon: k.lon, lat: k.lat, a: 0 });
+    Object.assign(beste, { doelLon: k.lon, doelLat: k.lat, waarde: k.waarde, doel: 1 });
+  }
+  for (const f of vrij) f.doel = 0;
+}
+
+// dekking en plek een stapje verder (ms sinds het vorige beeldje); true als er iets veranderde
+function stapDrukFade(ms) {
+  let anders = false;
+  const da = ms / FADE_MS, glij = 1 - Math.exp(-ms / 350);   // glijden: ruim een derde seconde
+  for (let i = drukFade.length - 1; i >= 0; i--) {
+    const f = drukFade[i];
+    if (f.a !== f.doel) {
+      anders = true;
+      f.a = f.doel > f.a ? Math.min(1, f.a + da) : Math.max(0, f.a - da);
+    }
+    if (f.lon !== f.doelLon || f.lat !== f.doelLat) {
+      anders = true;
+      const dlon = ((f.doelLon - f.lon + 540) % 360) - 180;
+      if (Math.abs(dlon) < 0.02 && Math.abs(f.doelLat - f.lat) < 0.02) { f.lon = f.doelLon; f.lat = f.doelLat; }
+      else { f.lon += dlon * glij; f.lat += (f.doelLat - f.lat) * glij; }
+    }
+    if (f.a === 0 && f.doel === 0) drukFade.splice(i, 1);
+  }
+  return anders;
+}
+
+function tekenDrukLabels(c) {
+  for (const f of drukFade) {
+    if (f.a <= 0) continue;
+    if (!naarBeeld(f.lon, f.lat)) { if (f.doel === 0) f.a = 0; continue; }
+    c.globalAlpha = f.a;
+    label(sx, sy - 30, f.hoog ? 'H' : 'L', f.hoog ? '#e4321b' : '#2577bd', '#fff', 50, 50, c);
+    label(sx, sy + 28, String(f.waarde), '#000', '#fff', 44, 0, c);
+  }
+  c.globalAlpha = 1;
 }
 
 const raakt = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
@@ -1279,14 +1342,15 @@ function tekenIsobaren(snel, film) {
   const past = (kader) => !bezet.some((b) => raakt(kader, b));
   const inBeeld = (rand) => sx > rand && sx < B - rand && sy > rand && sy < B - rand
     && Math.hypot(sx - midX, sy - midY) < zicht.R * 0.94;
+  const geplaatst = [];
   for (const k of druk.kernen) {
     if (!naarBeeld(k.lon, k.lat) || !inBeeld(70)) continue;
     const kader = [sx - 56, sy - 64, sx + 56, sy + 59];
     if (!past(kader)) continue;
     bezet.push(kader);
-    label(sx, sy - 30, k.hoog ? 'H' : 'L', k.hoog ? '#e4321b' : '#2577bd', '#fff', 50, 50);
-    label(sx, sy + 28, String(k.waarde), '#000', '#fff', 44);
+    geplaatst.push(k);          // getekend wordt in tekenSteden, met vervagen
   }
+  werkDrukFadeBij(geplaatst);
   // Waarden op de lijnen. Elk label onthoudt zijn plek op aarde (druk.ankers), zodat
   // het bij draaien met de lijn meebeweegt in plaats van te verspringen. Een nieuwe
   // plek wordt alleen gezocht als het beeld stilstaat.
@@ -1528,9 +1592,10 @@ function plaatsSteden() {
 
 function tekenSteden(nu) {
   // dekking van elke stad een stapje naar zijn doel
-  const dt = Math.min(100, nu - vorigeStadTijd) / FADE_MS;
+  const ms = Math.max(0, Math.min(100, nu - vorigeStadTijd));
+  const dt = ms / FADE_MS;
   vorigeStadTijd = nu;
-  let vervaagt = false;
+  let vervaagt = stapDrukFade(ms);
   for (const [naam, f] of stadFade) {
     if (f.a !== f.doel) {
       vervaagt = true;
@@ -1564,6 +1629,7 @@ function tekenSteden(nu) {
     vak(x, s.y + VAK + 8, s.bNaam, s.naam, '#fff', DONKER);
   }
   pctx.globalAlpha = 1;
+  tekenDrukLabels(pctx);
 }
 
 let tekenWacht = 0, scherpWacht = 0;
@@ -1866,6 +1932,7 @@ const animatieApi = {
   // labels van steden meteen helemaal zichtbaar (eerste beeld van een video)
   stedenMeteen() {
     for (const f of stadFade.values()) f.a = f.doel;
+    for (const f of drukFade) { f.a = f.doel; f.lon = f.doelLon; f.lat = f.doelLat; }
     vorigBeeldje = -1;
     tekenSteden(vorigeStadTijd);
   },
