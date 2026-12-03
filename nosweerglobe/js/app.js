@@ -11,6 +11,7 @@
 import { LAGEN, STIJL } from './lagen.js';
 import { leesBestanden } from './eigen.js';
 import { koppelAnimatie } from './animatie.js';
+import { maakGpu } from './gpu.js';
 
 const B = 1920;                 // breedte en hoogte van het beeld
 const MIDDEN = B / 2;
@@ -293,6 +294,7 @@ function strijkGlad(d, nx, ny, keer) {
     [a, b] = [b, a];
   }
   if (a !== d) d.set(a);
+  if (gpu) gpu.gewijzigd(d);
 }
 
 const naarGetallen = (lijst) => Float32Array.from(lijst, (w) => (w == null ? NaN : w));
@@ -355,6 +357,23 @@ function maakLut(schaal, gelijk = false) {
 
 const lapje = document.createElement('canvas');   // de kleurlaag op lagere resolutie
 
+// Lagen per pixel op de grafische kaart (js/gpu.js). Lukt WebGL2 niet, of staat
+// ?cpu in het adres, dan rekent de CPU zoals vroeger (de code hieronder).
+const gpu = new URLSearchParams(location.search).has('cpu') ? null : maakGpu();
+const gpuWerkt = () => gpu && gpu.werkt();
+// op de GPU kost resolutie bijna niets: scherp op volle maat, tijdens slepen de helft
+const gpuStand = (maat) => ({ B, maat: maat <= 384 ? B / 2 : B, midX, midY, R: zicht.R, as });
+function opDeBol(beeld, dekking = 1) {
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(midX, midY, zicht.R, 0, 2 * Math.PI);
+  ctx.clip();
+  ctx.globalAlpha = dekking;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(beeld, 0, 0, B, B);
+  ctx.restore();
+}
+
 // Welke pixels op de bol liggen en welk punt op aarde daar hoort. Bij afspelen staat
 // het beeld stil en verandert alleen de data: dan hoeft deze rekensom (wortel, atan2,
 // asin per pixel) niet elk beeldje opnieuw. rand = ook de pixels net buiten de bol,
@@ -415,6 +434,10 @@ let zeeijs = null;   // { meta, raster, lut }
 function tekenZeeijs(snel) {
   if (!zeeijs || !$('zeeijs').checked) return;
   const maat = snel ? 384 : 960;
+  if (gpuWerkt()) {
+    const beeld = gpu.raster(gpuStand(maat), { r: zeeijs.raster, waarden: zeeijs.raster.waarden, lut: zeeijs.lut, ijs: true });
+    if (beeld) { opDeBol(beeld); return; }
+  }
   lapje.width = lapje.height = maat;
   const lctx = lapje.getContext('2d');
   const beeld = lctx.createImageData(maat, maat);
@@ -441,6 +464,12 @@ function tekenZeeijs(snel) {
 }
 
 function tekenKleurlaag(maat) {
+  if (gpuWerkt()) {
+    const sneeuw = laag.sneeuw && $('sneeuw').checked ? laag.sneeuw : null;
+    const beeld = gpu.raster(gpuStand(maat), { r: laag.raster, waarden: laag.waarden, lut: laag.lut,
+      sneeuw, sneeuwLut: sneeuw && laag.sneeuwLut });
+    if (beeld) { opDeBol(beeld, $('dekking').value / 100); return; }
+  }
   lapje.width = lapje.height = maat;
   const lctx = lapje.getContext('2d');
   const beeld = lctx.createImageData(maat, maat);
@@ -534,6 +563,19 @@ function laadBeeld(url) {
 // Tekent een wereldkaart-plaatje (lengte -180…180, breedte 90…-90) op de bol.
 // knip() geeft het pad waarbinnen getekend mag worden.
 function tekenBeeldlaag(beeld, tabel, maat, knip) {
+  if (gpuWerkt()) {
+    const uit = gpu.beeld(gpuStand(maat), beeld, tabel);
+    if (uit) {
+      ctx.save();
+      ctx.beginPath();
+      knip();
+      ctx.clip();
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(uit, 0, 0, B, B);
+      ctx.restore();
+      return;
+    }
+  }
   lapje.width = lapje.height = maat;
   const lctx = lapje.getContext('2d');
   const uit = lctx.createImageData(maat, maat);
@@ -599,6 +641,10 @@ function laadSatelliet() {
 }
 
 function tekenSatelliet(maat) {
+  if (gpuWerkt()) {
+    const beeld = gpu.satelliet(gpuStand(maat), satelliet, SATELLIET_TOON, SATELLIET.kleur);
+    if (beeld) { opDeBol(beeld); return; }
+  }
   lapje.width = lapje.height = maat;
   const lctx = lapje.getContext('2d');
   const uit = lctx.createImageData(maat, maat);
@@ -883,6 +929,10 @@ const NACHT_TABEL = new Uint32Array(256).map((_, n) => {
 
 function tekenNacht() {
   const zon = zonVector(getoondMoment());
+  if (gpuWerkt()) {
+    const beeld = gpu.nacht({ ...gpuStand(0), maat: B / 2 }, zon, NACHT.licht, NACHT.donker, NACHT_TABEL);
+    if (beeld) { opDeBol(beeld); return; }
+  }
   const maat = 320;             // de overgang is zacht: een grof raster volstaat
   lapje.width = lapje.height = maat;
   const lctx = lapje.getContext('2d');
@@ -932,10 +982,16 @@ function tekenGrenzen(c, land, grenzen) {
 const NEERSLAG_IDS = new Set(['neerslag', 'imerg']);
 
 // het satellietbeeld is één opname: alleen tonen bij het eerste tijdstip
+// Het satellietbeeld is één opname: bij het eerste tijdstip helemaal, en als de
+// tijd gaat lopen (afspelen, animatie) zacht weg in anderhalf uur (een halve stap).
+const WOLKEN_WEG = 0.5;
 function tekenWolken(snel) {
-  if (!wolken || !$('wolken').checked || tijd.pos >= 0.01) return;
+  if (!wolken || !$('wolken').checked || tijd.pos >= WOLKEN_WEG) return;
+  ctx.save();
+  ctx.globalAlpha = 1 - tijd.pos / WOLKEN_WEG;
   tekenBeeldlaag(wolken, WOLKEN_TABEL, snel ? 384 : 960,
     () => ctx.arc(midX, midY, zicht.R, 0, 2 * Math.PI));
+  ctx.restore();
 }
 
 // snel = tijdens slepen: grove kaart en dieptes, kleurlaag op lage resolutie
@@ -1708,17 +1764,26 @@ function meng(reeks, veld, uit) {
   if (!a) return;
   if (f === 0 || a === b) uit.set(a);
   else for (let k = 0; k < uit.length; k++) uit[k] = a[k] + (b[k] - a[k]) * f;
+  if (gpu) gpu.gewijzigd(uit);
 }
 
 // Zet alle lagen op tijd.pos en tekent opnieuw.
 const isoStand = { lijnen: -1, kernen: -1 };   // bij welke tijd.pos de isobaren zijn uitgerekend
 
 function toonTijd(film) {
+  zetTijd(film);
+  tekenKaart(false, film);
+}
+
+// Mengt alle lagen naar tijd.pos (wind, kleurlaag, luchtdruk), zonder te tekenen.
+// film = tijdens afspelen: isobaren minder vaak opnieuw uitrekenen.
+function zetTijd(film) {
   const w = reeksen.get('wind');
   if (w && wind) {
     meng(w, 'u', wind.u);
     meng(w, 'v', wind.v);
     for (let k = 0; k < wind.u.length; k++) wind.snelheid[k] = Math.hypot(wind.u[k], wind.v[k]);
+    if (gpu) gpu.gewijzigd(wind.snelheid);
   }
   if (laag && laag.eigen && reeksen.has(laag.meta.id)) {
     meng(reeksen.get(laag.meta.id), 'waarden', laag.waarden);
@@ -1742,7 +1807,6 @@ function toonTijd(film) {
     { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
   $('tijdschuif').value = tijd.pos;
   toonBron();
-  tekenKaart(false, film);
 }
 
 function speel(aan) {
@@ -1928,6 +1992,22 @@ const animatieApi = {
     if (metWind()) { stapSporen(stap); tekenSporen(); } else dctx.clearRect(0, 0, B, B);
     if (vorigeStadTijd < 0) vorigeStadTijd = nu;
     tekenSteden(nu);
+  },
+  // ---- weertijd tijdens de animatie
+  tijdstappen: () => tijd.stappen,
+  weerPos: () => tijd.pos,
+  async bereidWeerVoor() {
+    if (tijd.stappen.length < 2) return false;
+    await laadReeksen();
+    return true;
+  },
+  zetWeer(pos, film) {
+    tijd.pos = Math.max(0, Math.min(tijd.stappen.length - 1, pos));
+    zetTijd(film);
+  },
+  herstelWeer(pos) {
+    tijd.pos = pos;
+    toonTijd(false);
   },
   // labels van steden meteen helemaal zichtbaar (eerste beeld van een video)
   stedenMeteen() {
@@ -2487,6 +2567,7 @@ async function laadData() {
     wind = { ...r, u: Float32Array.from(r.u), v: Float32Array.from(r.v),
       snelheid: Float32Array.from(r.snelheid), meta: windMeta };
     tijd.stappen = (windMeta.stappen || []).map((st) => st.tijd);
+    animatie.vulTijden();
     if (tijd.stappen.length > 1) {
       $('tijdschuif').max = tijd.stappen.length - 1;
       $('tijdpaneel').hidden = false;

@@ -166,6 +166,15 @@
         </label>
         <p class="hint">Bij een lange vlucht gaat de camera halverwege hoger, zodat je ziet waar je heen gaat. 0% is recht erheen.</p>
 
+        <label class="check" style="margin-top:14px"><input type="checkbox" id="weer-mee"> Weertijd laten meelopen</label>
+        <div id="weer-opties" hidden>
+          <div class="velden-2" style="margin-top:10px">
+            <label class="veld"><span>Begin</span><select id="weer-begin"></select></label>
+            <label class="veld"><span>Uur weer per seconde</span><input type="number" id="weer-snelheid" min="0" step="0.5" value="3"></label>
+          </div>
+          <p class="hint" id="weer-uitleg"></p>
+        </div>
+
         <div class="tijdrij" style="margin-top:14px">
           <button class="secondary" id="anim-speel">▶ Afspelen</button>
           <output id="anim-tijd">0 s</output>

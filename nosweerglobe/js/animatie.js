@@ -46,6 +46,7 @@ function slerp(a, b, t) {
 const OPSLAG = 'weerglobe-animatie';
 const VOORBEELD = {
   easing: 'sinus', boog: 100, fps: 25,
+  weer: { aan: false, begin: 0, snelheid: 3 },   // begin = tijdstap, snelheid = uur weer per seconde
   punten: [
     { naam: 'Europa', lat: 50, lon: 8, hoogte: 14000, duur: 0, stil: 1 },
     { naam: 'Nederland', lat: 52.2, lon: 5.3, hoogte: 2500, duur: 3, stil: 1.5 },
@@ -62,7 +63,7 @@ export function koppelAnimatie(api) {
   function laad() {
     try {
       const s = JSON.parse(localStorage.getItem(OPSLAG));
-      if (s && Array.isArray(s.punten)) return { ...VOORBEELD, ...s };
+      if (s && Array.isArray(s.punten)) return { ...VOORBEELD, ...s, weer: { ...VOORBEELD.weer, ...(s.weer || {}) } };
     } catch { /* geen opslag beschikbaar */ }
     return structuredClone(VOORBEELD);
   }
@@ -104,6 +105,14 @@ export function koppelAnimatie(api) {
     const h = Math.exp(la + (lb - la) * e + extra) - AARDE;
     return { lon, lat, R: straalVoorHoogte(h, B) };
   }
+
+  // ---- weertijd: plek in de reeks tijdstappen (tijd.pos) op animatietijd t
+  function uurPerStap() {
+    const st = api.tijdstappen();
+    return st.length > 1 ? (Date.parse(st[1]) - Date.parse(st[0])) / 36e5 : 3;
+  }
+  const weerMee = () => stand.weer.aan && api.tijdstappen().length > 1;
+  const weerOp = (t) => stand.weer.begin + t * stand.weer.snelheid / uurPerStap();
 
   // ---- bediening
   const lijst = $('punten');
@@ -227,6 +236,7 @@ export function koppelAnimatie(api) {
     const klaar = stand.punten.length >= 1 && totaal > 0;
     $('anim-speel').disabled = !klaar;
     $('render').disabled = !klaar || !('VideoEncoder' in window);
+    werkWeerBij();
   }
   $('anim-schuif').addEventListener('input', (ev) => {
     if (speelt || renderen) return;
@@ -234,16 +244,21 @@ export function koppelAnimatie(api) {
     $('anim-tijd').textContent = tijdTekst(t);
     const c = cameraOp(t);
     api.zetCamera(c.lon, c.lat, c.R);
+    if (weerMee()) api.zetWeer(weerOp(t), true);
     api.ververs();
   });
 
   // ---- afspelen (snelle beelden, in gewone tijd)
   $('anim-speel').addEventListener('click', () => (speelt ? stop() : speel()));
-  function speel() {
+  let weerVoorAf = null;          // weertijd van vóór de animatie, om terug te zetten
+  async function speel() {
     const lijn = tijdlijn();
     if (!lijn.totaal || renderen) return;
     speelt = true;
     $('anim-speel').textContent = '■ Stop';
+    const metWeer = weerMee() && await api.bereidWeerVoor();
+    if (!speelt) return;
+    weerVoorAf = metWeer ? api.weerPos() : null;
     api.beginOpname();
     const start = performance.now();
     let vorige = start;
@@ -252,6 +267,7 @@ export function koppelAnimatie(api) {
       const t = (nu - start) / 1000;
       const c = cameraOp(Math.min(t, lijn.totaal), lijn);
       api.zetCamera(c.lon, c.lat, c.R);
+      if (metWeer) api.zetWeer(weerOp(Math.min(t, lijn.totaal)), true);
       api.beeldje(true, nu, Math.min(100, nu - vorige) / (1000 / 60));
       vorige = nu;
       $('anim-schuif').value = Math.min(t, lijn.totaal);
@@ -265,6 +281,7 @@ export function koppelAnimatie(api) {
     speelt = false;
     $('anim-speel').textContent = '▶ Afspelen';
     api.eindOpname();
+    if (weerVoorAf !== null) { api.herstelWeer(weerVoorAf); weerVoorAf = null; }
   }
 
   // ---- renderen naar mp4
@@ -296,6 +313,8 @@ export function koppelAnimatie(api) {
 
     renderen = true; afbreken = false;
     $('render').textContent = 'Stoppen';
+    const metWeer = weerMee() && await api.bereidWeerVoor();
+    const weerVoor = metWeer ? api.weerPos() : null;
     $('animatiepaneel').classList.add('bezig');
     balk.hidden = false; balk.max = aantal; balk.value = 0;
     const beelden = [];
@@ -322,11 +341,13 @@ export function koppelAnimatie(api) {
       // windlijnen alvast een stukje laten lopen, zodat ze vanaf het eerste beeld een staart hebben
       const c0 = cameraOp(0, lijn);
       api.zetCamera(c0.lon, c0.lat, c0.R);
+      if (metWeer) api.zetWeer(weerOp(0), false);
       api.voorloop(Math.round(fps * 0.8), 60 / fps);
       for (let f = 0; f < aantal && !afbreken && !fout; f++) {
         const t = f / fps;
         const c = cameraOp(t, lijn);
         api.zetCamera(c.lon, c.lat, c.R);
+        if (metWeer) api.zetWeer(weerOp(t), false);
         api.beeldje(false, t * 1000, 60 / fps);
         if (f === 0) api.stedenMeteen();
         uctx.drawImage(api.lagen[0], 0, 0);
@@ -350,6 +371,7 @@ export function koppelAnimatie(api) {
     } finally {
       try { encoder.close(); } catch { /* al dicht */ }
       api.eindOpname();
+      if (weerVoor !== null) api.herstelWeer(weerVoor);
       renderen = false;
       $('render').textContent = 'Render naar MP4';
       $('animatiepaneel').classList.remove('bezig');
@@ -374,6 +396,47 @@ export function koppelAnimatie(api) {
     $('render-info').textContent = 'Renderen naar MP4 werkt in deze browser niet (WebCodecs ontbreekt). Probeer Chrome, Edge of Safari.';
   }
 
+  // ---- weertijd laten meelopen
+  const tijdNaam = (iso) => new Date(iso).toLocaleString('nl-NL',
+    { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  function werkWeerBij() {
+    const st = api.tijdstappen();
+    $('weer-mee').checked = stand.weer.aan;
+    $('weer-opties').hidden = !stand.weer.aan;
+    $('weer-mee').disabled = st.length < 2;
+    if (st.length < 2) return;
+    const { totaal } = tijdlijn();
+    const uren = totaal * stand.weer.snelheid;
+    const eindPos = weerOp(totaal), laatste = st.length - 1;
+    const tijdOp = (pos) => {
+      const p = Math.min(laatste, pos), i = Math.min(laatste - 1, Math.floor(p));
+      const a = Date.parse(st[i]), b = Date.parse(st[i + 1]);
+      return new Date(a + (b - a) * (p - i)).toISOString();
+    };
+    let tekst = `Van ${tijdNaam(st[stand.weer.begin])} tot ${tijdNaam(tijdOp(eindPos))}: ${getal(uren, 1)} uur weer in ${getal(totaal, 1)} s.`;
+    if (eindPos > laatste) tekst += ` De verwachting stopt bij ${tijdNaam(st[laatste])}; daarna staat het weer stil.`;
+    if (stand.weer.begin === 0) tekst += ' Wolken (één satellietopname) vervagen in de eerste anderhalf uur.';
+    else tekst += ' Wolken (één satellietopname) zijn er alleen bij het eerste tijdstip.';
+    $('weer-uitleg').textContent = tekst;
+  }
+  function vulTijden() {
+    const keuze = $('weer-begin'), st = api.tijdstappen();
+    keuze.length = 0;
+    st.forEach((iso, i) => keuze.add(new Option(tijdNaam(iso), String(i))));
+    stand.weer.begin = Math.min(stand.weer.begin, Math.max(0, st.length - 1));
+    keuze.value = String(stand.weer.begin);
+    werkWeerBij();
+  }
+  $('weer-mee').addEventListener('change', (ev) => { stand.weer.aan = ev.target.checked; bewaar(); werkWeerBij(); });
+  $('weer-begin').addEventListener('change', (ev) => { stand.weer.begin = Number(ev.target.value); bewaar(); werkWeerBij(); });
+  $('weer-snelheid').value = stand.weer.snelheid;
+  $('weer-snelheid').addEventListener('change', (ev) => {
+    const w = Number(ev.target.value);
+    stand.weer.snelheid = Number.isFinite(w) && w >= 0 ? w : 3;
+    ev.target.value = stand.weer.snelheid;
+    bewaar(); werkWeerBij();
+  });
+
   // steden in de keuzelijst zodra ze geladen zijn
   function vulSteden() {
     const keuze = $('punt-stad');
@@ -383,5 +446,5 @@ export function koppelAnimatie(api) {
 
   tekenLijst();
   zichtVeranderd();
-  return { zichtVeranderd, vulSteden, bezig: () => speelt || renderen, cameraOp, tijdlijn };
+  return { zichtVeranderd, vulSteden, vulTijden, bezig: () => speelt || renderen, cameraOp, tijdlijn };
 }
