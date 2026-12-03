@@ -53,3 +53,24 @@
 .soortenlijst i { display: inline-block; width: 11px; height: 11px; border-radius: 2px; margin-right: 5px; }
 
 #schuif-x, #schuif-y { width: 100%; }
+
+/* ---------- animatie ---------- */
+.punten { display: grid; gap: 8px; margin: 6px 0 10px; }
+.punt { border: 1px solid var(--lijn); border-radius: 10px; padding: 8px; }
+.punt-kop { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+.punt-kop .nr {
+  flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--rood);
+  color: #fff; font-size: 12px; font-weight: 700; display: grid; place-items: center;
+}
+.punt-kop .punt-naam { flex: 1; min-width: 0; padding: 5px 8px; font-size: 14px; font-weight: 700; }
+.punt-kop button { flex: none; padding: 5px 8px; }
+.punt-velden { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.punt-velden label { display: grid; gap: 2px; font-size: 11px; color: var(--grijs); min-width: 0; }
+.punt-velden input { padding: 5px 6px; font-size: 13px; min-width: 0; width: 100%; }
+.punt-velden .leeg { visibility: hidden; }
+.puntknoppen { margin-bottom: 6px; }
+.puntknoppen select { flex: 1; min-width: 0; }
+#hoogte, #boog, #anim-schuif { width: 100%; }
+#anim-speel { min-width: 128px; }
+#render-voortgang { width: 100%; margin-top: 10px; accent-color: var(--rood); }
+#animatiepaneel.bezig .punten, #animatiepaneel.bezig .puntknoppen { opacity: 0.5; pointer-events: none; }

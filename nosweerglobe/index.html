@@ -17,7 +17,7 @@
     <p>Sleep om te draaien, Shift + slepen om te verschuiven, scrol om in te zoomen, dubbelklik voor de beginstand.</p>
   </header>
 
-  <div class="kolommen twee">
+  <div class="kolommen">
     <div class="links">
       <section class="panel">
         <h2>Laag</h2>
@@ -137,6 +137,53 @@
         <canvas id="plaatsen" width="1920" height="1920"></canvas>
       </div>
       <p class="stage-hint" id="aflezing">&nbsp;</p>
+    </div>
+
+    <div class="rechts">
+      <section class="panel" id="animatiepaneel">
+        <h2>Animatie</h2>
+        <label class="veld">
+          <span>Camerahoogte <output id="hoogte-waarde"></output></span>
+          <input type="range" id="hoogte" min="0" max="1000" step="1" value="500">
+        </label>
+        <p class="hint">Of scrol op de globe. Zo stel je een punt in en neem je het over.</p>
+
+        <span class="veldnaam">Punten</span>
+        <div id="punten" class="punten"></div>
+        <div class="row puntknoppen">
+          <button class="secondary" id="punt-erbij">+ Huidige stand</button>
+          <select id="punt-stad"><option value="">+ Stad…</option></select>
+        </div>
+        <button class="mini" id="punten-voorbeeld">Voorbeeld terugzetten</button>
+
+        <label class="veld" style="margin-top:16px">
+          <span>Beweging</span>
+          <select id="easing"></select>
+        </label>
+        <label class="veld">
+          <span>Boog bij lange sprongen <output id="boog-waarde"></output></span>
+          <input type="range" id="boog" min="0" max="200" step="5" value="100">
+        </label>
+        <p class="hint">Bij een lange vlucht gaat de camera halverwege hoger, zodat je ziet waar je heen gaat. 0% is recht erheen.</p>
+
+        <div class="tijdrij" style="margin-top:14px">
+          <button class="secondary" id="anim-speel">▶ Afspelen</button>
+          <output id="anim-tijd">0 s</output>
+        </div>
+        <input type="range" id="anim-schuif" min="0" max="1" step="0.02" value="0">
+        <p class="hint" id="anim-totaal"></p>
+      </section>
+
+      <section class="panel">
+        <h2>Video</h2>
+        <label class="veld">
+          <span>Beelden per seconde</span>
+          <select id="fps"><option value="25">25</option><option value="50">50</option></select>
+        </label>
+        <button class="primary breed" id="render">Render naar MP4</button>
+        <progress id="render-voortgang" hidden></progress>
+        <p class="hint" id="render-info">1920 × 1920, H.264. Elk beeld wordt scherp getekend: dat duurt langer dan de video zelf.</p>
+      </section>
     </div>
   </div>
 </div>

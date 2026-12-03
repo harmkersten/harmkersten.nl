@@ -10,6 +10,7 @@
 
 import { LAGEN, STIJL } from './lagen.js';
 import { leesBestanden } from './eigen.js';
+import { koppelAnimatie } from './animatie.js';
 
 const B = 1920;                 // breedte en hoogte van het beeld
 const MIDDEN = B / 2;
@@ -1566,8 +1567,10 @@ function tekenSteden(nu) {
 }
 
 let tekenWacht = 0, scherpWacht = 0;
+let animatie = null;            // de animatie in de rechterkolom (js/animatie.js)
 // Na een verandering: meteen een snel beeld, en zodra het stil is een scherp beeld.
 function ververs() {
+  if (animatie) animatie.zichtVeranderd();
   basisKlopt = false;
   grenzenKloppen = null;
   vectorKlopt = false;
@@ -1709,6 +1712,7 @@ let vorigeNu = 0;
 
 function beweeg(nu) {
   requestAnimationFrame(beweeg);
+  if (opname) return;           // de animatie tekent zelf elk beeldje
   if (tijd.speelt && !sleept) {
     tijd.pos += Math.min(100, nu - vorigeNu) / 1000 * STAPPEN_PER_SECONDE;
     if (tijd.pos >= tijd.stappen.length - 1) tijd.pos = 0;     // opnieuw van voren af aan
@@ -1747,6 +1751,125 @@ function beweeg(nu) {
   dctx.lineCap = 'round';
   dctx.stroke();
 }
+
+// ---------------------------------------------------------------- animatie
+
+// Tijdens afspelen en renderen van een animatie tekent animatie.js elk beeldje
+// zelf (beeldje()); de gewone lus (beweeg) staat dan stil. De windlijnen werken
+// dan anders: de bol draait elk beeldje, dus een vervagende vorige laag zou
+// uitsmeren. Elke lijn onthoudt daarom zijn laatste plekken (lengte, breedte)
+// en de staart wordt elk beeldje opnieuw op de bol getekend.
+let opname = false;
+const SPOOR_MAX = 48;
+const sporen = new Float32Array(AANTAL_DEELTJES * SPOOR_MAX * 2);
+const spoorLengte = new Uint8Array(AANTAL_DEELTJES);
+let spoorKop = 0, spoorPunten = 30;
+
+// stap = hoeveel beeldjes van 1/60 seconde er voorbij zijn
+function stapSporen(stap) {
+  const tempo = 0.0035 * BEGIN.R / zicht.R * stap;
+  spoorPunten = Math.min(SPOOR_MAX, Math.max(4, Math.round(30 / stap)));   // staart van een halve seconde
+  spoorKop = (spoorKop + 1) % SPOOR_MAX;
+  for (let i = 0; i < AANTAL_DEELTJES; i++) {
+    const k = i * 3;
+    if ((deeltjes[k + 2] -= stap) <= 0) {
+      nieuwDeeltje(i);
+      spoorLengte[i] = 0;
+      if (deeltjes[k + 2] <= 0) continue;
+    } else {
+      const lon = deeltjes[k], lat = deeltjes[k + 1];
+      const u = monster(wind, wind.u, lon, lat), v = monster(wind, wind.v, lon, lat);
+      const lat1 = lat + v * tempo;
+      const lon1 = lon + u * tempo / Math.max(0.05, Math.cos(lat * RAD));
+      if (u !== u || Math.abs(lat1) > 89.5 || !naarBeeld(lon1, lat1)) { deeltjes[k + 2] = 0; spoorLengte[i] = 0; continue; }
+      deeltjes[k] = lon1;
+      deeltjes[k + 1] = lat1;
+    }
+    const j = (i * SPOOR_MAX + spoorKop) * 2;
+    sporen[j] = deeltjes[k];
+    sporen[j + 1] = deeltjes[k + 1];
+    if (spoorLengte[i] < SPOOR_MAX) spoorLengte[i]++;
+  }
+}
+
+function tekenSporen() {
+  dctx.clearRect(0, 0, B, B);
+  const n = spoorPunten, GROEPEN = 6;
+  dctx.lineWidth = 2;
+  dctx.lineCap = 'round';
+  for (let g = 0; g < GROEPEN; g++) {           // van kop (fel) naar staart (vaag)
+    const van = Math.floor(g * (n - 1) / GROEPEN), tot = Math.floor((g + 1) * (n - 1) / GROEPEN);
+    dctx.beginPath();
+    for (let i = 0; i < AANTAL_DEELTJES; i++) {
+      const lengte = Math.min(spoorLengte[i], n);
+      for (let a = van; a < tot && a + 1 < lengte; a++) {
+        const j0 = (i * SPOOR_MAX + (spoorKop - a + SPOOR_MAX) % SPOOR_MAX) * 2;
+        const j1 = (i * SPOOR_MAX + (spoorKop - a - 1 + SPOOR_MAX) % SPOOR_MAX) * 2;
+        if (!naarBeeld(sporen[j0], sporen[j0 + 1])) break;
+        const x0 = sx, y0 = sy;
+        if (!naarBeeld(sporen[j1], sporen[j1 + 1])) break;
+        dctx.moveTo(x0, y0);
+        dctx.lineTo(sx, sy);
+      }
+    }
+    dctx.strokeStyle = `rgba(255, 255, 255, ${(0.62 * (1 - g / GROEPEN)).toFixed(3)})`;
+    dctx.stroke();
+  }
+}
+
+const metWind = () => wind && $('wind').checked;
+
+const animatieApi = {
+  B,
+  lagen: [kaart, $('deeltjes'), $('etiketten'), $('plaatsen')],
+  huidig: () => ({ lon: zicht.lon, lat: zicht.lat, R: zicht.R }),
+  steden: () => steden,
+  ververs,
+  zetCamera(lon, lat, R) {
+    zicht.lon = lon;
+    zicht.lat = Math.max(-90, Math.min(90, lat));
+    zicht.R = R;
+    rekenAssen();
+  },
+  beginOpname() {
+    opname = true;
+    clearTimeout(scherpWacht);
+    cancelAnimationFrame(tekenWacht); tekenWacht = 0;
+    spoorLengte.fill(0);
+    herplaatsDeeltjes();
+    vorigeStadTijd = -1;
+  },
+  eindOpname() {
+    opname = false;
+    dctx.clearRect(0, 0, B, B);
+    herplaatsDeeltjes();
+    vorigeNu = performance.now();
+    vorigeStadTijd = performance.now();
+    ververs();
+  },
+  // windlijnen alvast laten lopen (zonder tekenen), zodat ze meteen een staart hebben
+  voorloop(aantal, stap) {
+    herplaatsDeeltjes();
+    spoorLengte.fill(0);
+    if (metWind()) for (let i = 0; i < aantal; i++) stapSporen(stap);
+  },
+  // één beeldje van de animatie; nu in milliseconden (voor de weericonen)
+  beeldje(snel, nu, stap) {
+    basisKlopt = false;
+    grenzenKloppen = null;
+    vectorKlopt = false;
+    tekenKaart(snel);
+    if (metWind()) { stapSporen(stap); tekenSporen(); } else dctx.clearRect(0, 0, B, B);
+    if (vorigeStadTijd < 0) vorigeStadTijd = nu;
+    tekenSteden(nu);
+  },
+  // labels van steden meteen helemaal zichtbaar (eerste beeld van een video)
+  stedenMeteen() {
+    for (const f of stadFade.values()) f.a = f.doel;
+    vorigBeeldje = -1;
+    tekenSteden(vorigeStadTijd);
+  },
+};
 
 // ---------------------------------------------------------------- eigen data
 
@@ -2145,6 +2268,7 @@ function zetVerschuiving(dx, dy) {
 function koppelBediening() {
   let vorige = null, bewogen = false;
   stage.addEventListener('pointerdown', (ev) => {
+    if (animatie && animatie.bezig()) return;
     vorige = [ev.clientX, ev.clientY];
     bewogen = false;
     sleept = true;
@@ -2175,10 +2299,15 @@ function koppelBediening() {
   stage.addEventListener('pointerleave', () => { $('aflezing').innerHTML = '&nbsp;'; });
   stage.addEventListener('wheel', (ev) => {
     ev.preventDefault();
+    if (animatie && animatie.bezig()) return;
     zicht.R = Math.max(300, Math.min(8000, zicht.R * Math.exp(-ev.deltaY * 0.0015)));
     ververs();
   }, { passive: false });
-  stage.addEventListener('dblclick', () => { Object.assign(zicht, BEGIN); ververs(); });
+  stage.addEventListener('dblclick', () => {
+    if (animatie && animatie.bezig()) return;
+    Object.assign(zicht, BEGIN);
+    ververs();
+  });
 
   $('schuif-x').addEventListener('input', (ev) => zetVerschuiving(Number(ev.target.value), zicht.dy));
   $('schuif-y').addEventListener('input', (ev) => zetVerschuiving(zicht.dx, Number(ev.target.value)));
@@ -2325,11 +2454,12 @@ async function laadData() {
 rekenAssen();
 koppelBediening();
 koppelEigen();
+animatie = koppelAnimatie(animatieApi);
 tekenKaart(true);
 laadKaart();
 laadData();
 fetch('data/steden.json', { cache: 'no-cache' }).then((r) => r.json())
-  .then((j) => { steden = j.steden; ververs(); })
+  .then((j) => { steden = j.steden; animatie.vulSteden(); ververs(); })
   .catch(() => { $('steden').closest('label').hidden = true; });
 laadBeeld('geo/relief.jpg').then((b) => { relief = b; ververs(); })
   .catch(() => { $('relief').closest('label').hidden = true; });
