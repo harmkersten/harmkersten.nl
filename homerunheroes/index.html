@@ -1,0 +1,1775 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Homerun Heroes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Rubik:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#15191C;--cream:#F3E9D2;--coral:#F2633E;--teal:#34726A;--teal-d:#155855;--green-d:#2E4A3E;--sand:#D9A46C;--slab:'Alfa Slab One',Georgia,serif}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#15191C;overflow:hidden;font-family:Rubik,system-ui,sans-serif;color:var(--cream);user-select:none}
+canvas{display:block;position:fixed;inset:0;width:100vw;height:100vh}
+.hud{position:fixed;pointer-events:none}
+#score{top:0;left:50%;transform:translateX(-50%);display:flex;background:var(--green-d);border-radius:0 0 16px 16px;overflow:hidden}
+#score .tm{padding:8px 20px;display:flex;flex-direction:column;align-items:center;min-width:84px}
+#score .you{background:var(--coral);color:var(--ink)}
+#score .riv{background:var(--teal)}
+#score .n{font-family:var(--slab);font-size:28px;line-height:1}
+#score .l{font-weight:800;font-size:11px;letter-spacing:.12em}
+#score .mid{padding:8px 22px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+#score .inn{font-weight:800;font-size:11px;letter-spacing:.12em;color:var(--sand)}
+#score .cnt{font-family:var(--slab);font-size:17px;letter-spacing:.04em;white-space:nowrap}
+#pauseBtn{position:fixed;top:14px;right:14px;width:48px;height:48px;border-radius:13px;border:0;background:var(--cream);display:flex;align-items:center;justify-content:center;cursor:pointer}
+#callout{top:38%;left:50%;transform:translate(-50%,-50%);font-family:var(--slab);font-size:64px;color:var(--cream);text-shadow:0 5px 0 var(--ink),0 0 18px rgba(0,0,0,.5);white-space:nowrap;opacity:0}
+#callout.small{font-size:40px}
+#callout.show{animation:pop 1.25s ease-out forwards}
+@keyframes pop{0%{opacity:0;transform:translate(-50%,-50%) scale(.6) rotate(-3deg)}12%{opacity:1;transform:translate(-50%,-50%) scale(1.08) rotate(-3deg)}22%{transform:translate(-50%,-50%) scale(1) rotate(-3deg)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-50%) scale(1) rotate(-3deg)}}
+#hint{left:24px;bottom:22px;padding:12px 16px;border-radius:14px;background:var(--cream);color:var(--ink);display:flex;gap:18px;align-items:center;font-weight:700;font-size:14px}
+#hint:empty{display:none}
+.kc{display:inline-flex;align-items:center;justify-content:center;min-width:30px;height:30px;padding:0 8px;border-radius:7px;background:var(--ink);color:var(--cream);font-weight:800;font-size:12px;letter-spacing:.08em;margin-right:6px}
+.kc.co{background:var(--coral);color:var(--ink)}
+.hg{display:flex;align-items:center}
+#meter{width:300px;display:flex;flex-direction:column;gap:6px}
+#meter .lb{display:flex;justify-content:space-between;font-weight:800;font-size:11px;letter-spacing:.08em}
+#meter .bar{position:relative;height:14px;border-radius:7px;background:#E2D3B4;overflow:hidden}
+#meter .ok{position:absolute;top:0;height:14px;background:#687A2F}
+#meter .pf{position:absolute;top:0;height:14px;background:var(--coral)}
+#meter .mk{position:absolute;top:0;width:5px;height:14px;background:var(--ink)}
+.ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(21,25,28,.55)}
+.ov[hidden]{display:none}
+#card .box{display:flex;gap:18px;align-items:center;padding:18px 22px;border-radius:18px;background:var(--green-d);box-shadow:0 10px 0 rgba(0,0,0,.25)}
+#card canvas{position:static;width:110px;height:110px;border-radius:12px;background:var(--teal-d)}
+#card .who{font-weight:800;font-size:13px;letter-spacing:.12em;color:var(--sand)}
+#card .nm{font-family:var(--slab);font-size:36px;line-height:1.05}
+#card .st{display:grid;grid-template-columns:auto auto;gap:3px 16px;margin-top:10px;font-weight:700;font-size:14px}
+#card .st b{color:var(--sand);font-weight:800}
+#card .pip{letter-spacing:.12em;color:var(--sand)}
+#card .vs{margin-top:9px;font-weight:700;font-size:12px;letter-spacing:.04em;opacity:.9}
+#card .vs span{font-weight:800;letter-spacing:.1em;color:var(--sand);margin-right:6px}
+#card .cd{margin-top:10px;font-weight:800;font-size:13px;letter-spacing:.1em;color:var(--sand)}
+#menu{background:rgba(21,25,28,.8)}
+.panel{display:flex;flex-direction:column;align-items:flex-start;gap:22px;max-width:560px;padding:24px}
+.title{margin:0;font-family:var(--slab);font-weight:400;font-size:clamp(56px,9vw,96px);line-height:.92;color:var(--cream);text-shadow:0 6px 0 #5A1D2A}
+.title span{color:var(--coral)}
+.btn{height:64px;padding:0 30px;border:0;border-radius:16px;background:var(--coral);color:var(--ink);font-family:var(--slab);font-size:28px;cursor:pointer}
+.btn:hover{background:#ff7652}
+.btn.alt{background:var(--cream);font-size:20px;height:52px}
+.ctrls{display:grid;grid-template-columns:auto 1fr;gap:8px 14px;align-items:center;font-weight:700;font-size:15px;color:#d8cdb3}
+.sub{font-weight:700;color:var(--sand);letter-spacing:.12em;font-size:13px}
+#over .panel,#paused .panel{align-items:center;text-align:center;background:var(--green-d);border-radius:20px;padding:32px 40px}
+#overScore{font-family:var(--slab);font-size:44px}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="Baseball field"></canvas>
+
+<div id="score" class="hud" aria-live="polite">
+  <div class="tm you"><span class="n" id="sYou">0</span><span class="l">YOU</span></div>
+  <div class="mid"><span class="inn" id="sInn">TOP 1ST</span><span class="cnt" id="sCnt">B 0 · S 0 · O 0</span></div>
+  <div class="tm riv"><span class="n" id="sRiv">0</span><span class="l">RIVAL</span></div>
+</div>
+<button id="pauseBtn" aria-label="Pause"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#15191C" stroke-width="4" stroke-linecap="round" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button>
+<div id="callout" class="hud" aria-live="assertive"></div>
+<div id="hint" class="hud"></div>
+
+<div id="card" class="ov" hidden>
+  <div class="box">
+    <canvas id="portrait" width="220" height="220"></canvas>
+    <div>
+      <div class="who" id="cWho">AT BAT</div>
+      <div class="nm" id="cName">Name</div>
+      <div class="st" id="cStats"></div>
+      <div class="vs" id="cVs"></div>
+      <div class="cd" id="cCount">SPACE TO START</div>
+    </div>
+  </div>
+</div>
+
+<div id="menu" class="ov">
+  <div class="panel">
+    <h1 class="title">HOMERUN<br><span>HEROES</span></h1>
+    <div class="sub">PROTOTYPE · 3 INNINGS · YOU BAT LAST</div>
+    <div class="ctrls">
+      <span><span class="kc">SPACE</span></span><span>Pitch · swing · throw · steal right after the release · runner: go / go back</span>
+      <span><span class="kc co">↑</span><span class="kc co">↓</span></span><span>Steer the pitch · move in the batter's box · run</span>
+      <span><span class="kc">←</span><span class="kc">→</span></span><span>Pitch slower / faster · move in the box · run</span>
+      <span><span class="kc">BALL</span></span><span>Run into a runner or step on the forced base for an out</span>
+      <span><span class="kc">P</span></span><span>Pause</span>
+    </div>
+    <button class="btn" id="playBtn">PLAY BALL</button>
+  </div>
+</div>
+
+<div id="paused" class="ov" hidden>
+  <div class="panel">
+    <div class="title" style="font-size:56px">PAUSED</div>
+    <button class="btn" id="resumeBtn">RESUME</button>
+    <button class="btn alt" id="quitBtn">MAIN MENU</button>
+  </div>
+</div>
+
+<div id="over" class="ov" hidden>
+  <div class="panel">
+    <div class="sub" id="overWho">FINAL</div>
+    <div class="title" style="font-size:64px" id="overTitle">YOU WIN!</div>
+    <div id="overScore">YOU 0 – 0 RIVAL</div>
+    <button class="btn" id="againBtn">PLAY AGAIN</button>
+  </div>
+</div>
+
+<script>
+'use strict';
+/* =========================================================
+   Homerun Heroes — prototype
+   World: feet. u = along 1st-base line, v = along 3rd-base line, z = up.
+   Home plate at (0,0). Isometric side view: home on the right.
+   ========================================================= */
+const $ = id => document.getElementById(id);
+const cv = $('c'), ctx = cv.getContext('2d');
+const rnd = Math.random, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t;
+const SQ = Math.SQRT1_2, D2R = Math.PI / 180;
+function randn() { let u = 0, v = 0; while (!u) u = rnd(); while (!v) v = rnd(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+const hyp = Math.hypot;
+
+/* ---------- palette ---------- */
+const C = {
+  ink: '#15191C', cream: '#F3E9D2', coral: '#F2633E', teal: '#34726A', tealD: '#155855', greenD: '#2E4A3E',
+  grass: '#687A2F', grass2: '#76893A', dirt: '#D9A46C', dirt2: '#E5B887', track: '#C8643A',
+  seat: '#5A1D2A', seat2: '#7A2A3A', concrete: '#C9B08A', sky: '#15191C', brown: '#371A12', glove: '#97381F', bat: '#CDBC87', star: '#F2C14E'
+};
+const TEAM = [
+  { jersey: C.coral, stripe: C.cream, cap: C.coral, socks: C.coral },   // 0 = YOU
+  { jersey: C.teal, stripe: null, cap: C.tealD, socks: C.tealD }        // 1 = RIVAL
+];
+const SKINS = ['#E6B890', '#C98E62', '#8A5A3C', '#F0CBA8', '#B07A50'];
+
+/* ---------- field geometry ---------- */
+const BASE = [[0, 0], [90, 0], [90, 90], [0, 90]];
+const MOUND = [42.8, 42.8];
+const fr = th => 330 + 70 * Math.sin(2 * th);               // fence distance by angle (0 = 1B line)
+const FENCE_H = 9;
+function fencePts(off, n = 48) { const a = []; for (let i = 0; i <= n; i++) { const th = i / n * Math.PI / 2, r = fr(th) + off; a.push([r * Math.cos(th), r * Math.sin(th)]); } return a; }
+function standsPoly(off) { return [[fr(0) + off, -40 - off], ...fencePts(off), [-40 - off, fr(Math.PI / 2) + off], [-44 - off * 0.75, -44 - off * 0.75]]; }
+const GROUND = standsPoly(0);
+const POS = { P: [44, 44], C: [-4.5, -4.5], '1B': [100, 14], '2B': [128, 72], SS: [72, 128], '3B': [14, 100], LF: [92, 262], CF: [214, 214], RF: [262, 92] };
+const OF = ['LF', 'CF', 'RF'];
+const local = (a, l) => [(a + l) * SQ, (a - l) * SQ];       // a along pitch line from plate, l lateral (+ = 1B side)
+// everyone bats left-handed: the box on the 1st-base side (+l). ba = contact point along the pitch line, bl = distance from the plate's centre
+const BOX = { a0: -2.5, a1: 1.8, l0: 2.6, l1: 5.8, l: 4.2, spr: 1.4, speed: 7 };
+const batPos = () => local((batter ? batter.ba : 0) + BOX.spr, batter ? batter.bl : BOX.l);
+const reachC = () => ((batter ? batter.bl : BOX.l) - BOX.l) * 1.1;   // centre of the batter's reach across the plate (step in → outside pitches)
+const REACH = 1.7, REACH_FADE = 1.9;        // arcade: a generous sweet spot around the bat
+const SWING_W = 0.24, PERFECT_W = 0.065;      // seconds either side of the ball's arrival that still make contact / count as PERFECT
+// playing surface: nobody runs into the stands
+const INNER = standsPoly(-3);
+function inField(u, v) {
+  let c = false;
+  for (let i = 0, j = INNER.length - 1; i < INNER.length; j = i++) {
+    const [xi, yi] = INNER[i], [xj, yj] = INNER[j];
+    if ((yi > v) !== (yj > v) && u < (xj - xi) * (v - yi) / (yj - yi) + xi) c = !c;
+  }
+  return c;
+}
+function intoField(p) { let [u, v] = p; for (let i = 0; i < 40 && !inField(u, v); i++) { u = 42 + (u - 42) * 0.96; v = 42 + (v - 42) * 0.96; } return [u, v]; }
+
+/* ---------- projection & camera ---------- */
+let W = 0, H = 0, DPR = 1, S = 1;
+const cam = { x: -62, y: 4, zoom: 3.9 };
+const INFIELD = { x: -62, y: 4, zoom: 3.9 };
+function resize() { DPR = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * DPR; cv.height = H * DPR; S = Math.min(W / 1280, H / 720); }
+addEventListener('resize', resize); resize();
+// Seen from above with home on the right, 1st base is at the top and 3rd at the bottom,
+// so runners go counter-clockwise like on a real field.
+const projX = (u, v) => -(u + v) * 0.866, projY = (u, v, z = 0) => (v - u) * 0.5 - z;
+const shake = { x: 0, y: 0, amp: 0 };
+function scr(u, v, z = 0) { const k = cam.zoom * S; return [(projX(u, v) - cam.x) * k + W / 2 + shake.x, (projY(u, v, z) - cam.y) * k + H / 2 + shake.y]; }
+const PX = () => cam.zoom * S;     // screen px per foot
+
+/* ---------- crowd (precomputed dots in the stands) ---------- */
+function polyPoint(poly, t) {
+  let tot = 0; const seg = [];
+  for (let i = 0; i < poly.length; i++) { const a = poly[i], b = poly[(i + 1) % poly.length], d = hyp(b[0] - a[0], b[1] - a[1]); seg.push(d); tot += d; }
+  let x = t * tot;
+  for (let i = 0; i < poly.length; i++) { if (x <= seg[i]) { const a = poly[i], b = poly[(i + 1) % poly.length], f = x / seg[i]; return [lerp(a[0], b[0], f), lerp(a[1], b[1], f)]; } x -= seg[i]; }
+  return poly[0];
+}
+const CROWD = [];
+(function () { const cols = [C.coral, C.cream, '#E6B890', C.teal, '#F2C14E', '#8A5A3C', C.cream]; for (let i = 0; i < 900; i++) { const off = 14 + rnd() * 110; const p = polyPoint(standsPoly(off), rnd()); CROWD.push([p[0], p[1], cols[(rnd() * cols.length) | 0]]); } })();
+
+/* ---------- sound (synthesised, starts after the first key press) ---------- */
+let AC = null;
+function audio() { try { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); } catch (e) { AC = null; } return AC; }
+function noise(dur, freq, q, gain, decay) {
+  const a = audio(); if (!a) return;
+  const n = Math.ceil(a.sampleRate * dur), buf = a.createBuffer(1, n, a.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (a.sampleRate * decay));
+  const src = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
+  src.buffer = buf; f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = q; g.gain.value = gain;
+  src.connect(f).connect(g).connect(a.destination); src.start();
+}
+function thump(freq, dur, gain) {
+  const a = audio(); if (!a) return;
+  const o = a.createOscillator(), g = a.createGain(), t = a.currentTime;
+  o.frequency.setValueAtTime(freq, t); o.frequency.exponentialRampToValueAtTime(freq * 0.4, t + dur);
+  g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  o.connect(g).connect(a.destination); o.start(); o.stop(t + dur);
+}
+const SFX = {
+  crack: q => { noise(0.18, 1800 + q * 1600, 1.2, 0.5 + q * 0.9, 0.012 + q * 0.02); thump(140 + q * 60, 0.12, 0.25 + q * 0.4); },
+  whiff: () => noise(0.25, 700, 0.8, 0.25, 0.08),
+  pop: () => { noise(0.08, 900, 2, 0.35, 0.01); thump(110, 0.08, 0.3); },
+  hbp: () => thump(90, 0.2, 0.6)
+};
+
+/* ---------- input ---------- */
+const keys = {};
+const pressed = [];
+addEventListener('keydown', e => {
+  if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
+  if (!keys[e.code]) pressed.push(e.code);
+  audio();
+  keys[e.code] = true;
+});
+addEventListener('keyup', e => { keys[e.code] = false; });
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
+
+/* ---------- teams ---------- */
+const NAMES = ['Moose', 'Lefty', 'Dusty', 'Hank', 'Buzz', 'Sully', 'Rocco', 'Ziggy', 'Butch', 'Sal', 'Gus', 'Mack', 'Duke', 'Skip', 'Chet', 'Tex', 'Boomer', 'Pepper', 'Red', 'Smitty', 'Ace', 'Bingo', 'Hoss', 'Cookie'];
+const LPOS = ['CF', 'SS', '1B', 'LF', '3B', 'RF', 'C', '2B', 'DH'];
+/* ---------- personalities: every skill runs 1–5 ---------- */
+const sk = v => (v - 3) / 2;                         // 1..5 → -1..1
+const r15 = (lo, hi) => lo + ((rnd() * (hi - lo + 1)) | 0);
+// a batter is a slugger, a speedster or somewhere in between; fielding skills follow the position a bit
+const BAT_TYPES = [() => [r15(4, 5), r15(1, 2)], () => [r15(1, 2), r15(4, 5)], () => [r15(2, 4), r15(2, 4)], () => [r15(3, 4), r15(3, 4)]];
+const FIELD_BIAS = { SS: [1, 1], C: [0, 1], CF: [1, 0], '3B': [0, 1], '2B': [1, 0], RF: [0, 1], '1B': [-1, -1], LF: [-1, 0], DH: [-2, -1] };
+function makeLineups() {
+  const n = NAMES.slice().sort(() => rnd() - 0.5);
+  G.pitchers = [0, 1].map(t => {
+    const ty = rnd(), [velo, move] = ty < 0.33 ? [5, r15(1, 2)] : ty < 0.66 ? [r15(1, 2), 5] : [r15(3, 4), r15(3, 4)];
+    return { name: n[18 + t], pos: 'P', velo, move, skin: SKINS[(rnd() * SKINS.length) | 0], stache: (rnd() * 4) | 0 };
+  });
+  return [0, 1].map(t => LPOS.map((p, i) => {
+    const [pow, spd] = BAT_TYPES[(rnd() * BAT_TYPES.length) | 0](), b = FIELD_BIAS[p] || [0, 0];
+    return { name: n[t * 9 + i], pos: p, pow, spd, def: clamp(r15(2, 4) + b[0], 1, 5), arm: clamp(r15(2, 4) + b[1], 1, 5),
+      ab: 0, h: 0, hr: 0, rbi: 0, sb: 0,                // today's line: everybody starts at zero
+      skin: SKINS[(rnd() * SKINS.length) | 0], stache: (rnd() * 4) | 0 };
+  }));
+}
+const pips = v => '●'.repeat(v) + '○'.repeat(5 - v);
+const pitcherNow = () => G.pitchers[fieldTeam()];
+const armSpeed = f => 80 + (f.arm || 3) * 10;              // throws: 90 … 130 ft/s
+const runSpeed = pl => 20.5 + ((pl && pl.spd) || 3) * 1.6;  // runners: 22.1 … 28.5 ft/s
+// how fast a runner is going right now: his speed skill (or steal jump), slowed by back-and-forth running
+const runnerSpeedNow = r => r.trot ? 34 : (r.sp || runSpeed(r.p)) * Math.max(0.6, 1 - 0.09 * Math.max(0, (r.turns || 0) - 1));
+const ERR_P = [0, 0.09, 0.055, 0.03, 0.014, 0.004];        // chance to boot a ball, by defense skill
+
+/* ---------- game state ---------- */
+const G = {
+  phase: 'menu', paused: false, t: 0, inning: 1, half: 0, outs: 0, balls: 0, strikes: 0, score: [0, 0],
+  bases: [null, null, null], idx: [0, 0], lineups: null, timers: [], ctrl: null, maxInn: 3
+};
+let F = [];          // fielders
+let runners = [];    // runners during a play
+let batter = null;   // current batter (player object)
+let ball = null;
+let pitch = null, play = null;
+// dugouts in foul ground: home team (YOU) on the 3rd-base side, rival on the 1st-base side
+const DUG = [[-41, 62], [62, -41]];
+let walkers = [];    // players jogging off to the dugout (or in from it)
+function toDugout(p, at, team = batTeam()) { const d = DUG[team]; walkers.push({ p, u: at[0], v: at[1], tu: d[0] + randn() * 4, tv: d[1] + randn() * 4, team, sp: 17 }); }
+function updateWalkers(dt) {
+  for (const w of walkers.slice()) {
+    const du = w.tu - w.u, dv = w.tv - w.v, d = hyp(du, dv);
+    if (d < w.sp * dt) { walkers.splice(walkers.indexOf(w), 1); continue; }
+    w.u += du / d * w.sp * dt; w.v += dv / d * w.sp * dt; w.flip = -(du + dv) * 0.866 < 0;
+  }
+  if (batter && batter.walk) {          // the next batter runs from the dugout to the box
+    const w = batter.walk, t = batPos(), du = t[0] - w.u, dv = t[1] - w.v, d = hyp(du, dv);
+    if (d < 20 * dt) batter.walk = null;
+    else { w.u += du / d * 20 * dt; w.v += dv / d * 20 * dt; w.flip = -(du + dv) * 0.866 < 0; }
+  }
+}
+const batTeam = () => G.half === 0 ? 1 : 0;
+const fieldTeam = () => 1 - batTeam();
+const userDefends = () => G.half === 0;
+
+function later(sec, fn) { G.timers.push({ t: sec, fn }); }
+
+/* ---------- fielders ---------- */
+function setupFielders() {
+  const team = fieldTeam(), lu = G.lineups ? G.lineups[team] : null;
+  F = Object.keys(POS).map(k => {
+    const pl = k === 'P' ? (G.pitchers && G.pitchers[team]) : lu && lu.find(x => x.pos === k);
+    const def = pl && pl.def || 3, arm = pl && pl.arm || 3;
+    return {
+      pos: k, u: POS[k][0], v: POS[k][1], tu: null, tv: null, flip: false, react: 0, pl, def, arm,
+      speed: (k === 'C' || k === 'P' ? 19 : 21) + sk(def) * 1.5, role: null,
+      skin: pl && pl.skin || SKINS[(rnd() * SKINS.length) | 0], stache: pl ? pl.stache : (rnd() * 4) | 0
+    };
+  });
+}
+const fld = p => F.find(f => f.pos === p);
+function resetFielders() {
+  for (const f of F) { f.u = POS[f.pos][0]; f.v = POS[f.pos][1]; f.tu = f.tv = null; f.role = null; f.act = null; f.react = 0; }
+  const p = fld('P'); p.u = 41; p.v = 41;
+}
+
+/* ---------- callouts & HUD ---------- */
+const callEl = $('callout');
+let callQueue = [], callBusy = 0;
+function callout(text, small = false) { callQueue.push([text, small]); }
+function tickCallouts(dt) {
+  callBusy -= dt;
+  if (callBusy <= 0 && callQueue.length) {
+    const [t, s] = callQueue.shift();
+    callEl.textContent = t; callEl.className = 'hud' + (s ? ' small' : '');
+    void callEl.offsetWidth; callEl.classList.add('show');
+    callBusy = s ? 0.7 : 1.0;
+  }
+}
+const ORD = n => n + (n === 1 ? 'ST' : n === 2 ? 'ND' : n === 3 ? 'RD' : 'TH');
+function updateScore() {
+  $('sYou').textContent = G.score[0]; $('sRiv').textContent = G.score[1];
+  $('sInn').textContent = (G.half === 0 ? '▲ TOP ' : '▼ BOTTOM ') + ORD(G.inning);
+  $('sCnt').textContent = `B ${G.balls} · S ${G.strikes} · O ${G.outs}`;
+}
+let hintKey = '';
+function setHint(key, html) { if (key === hintKey) return; hintKey = key; $('hint').innerHTML = html; }
+function updateHint() {
+  const ph = G.phase === 'windup' ? 'pitch' : G.phase;
+  if (ph === 'prepitch' && userDefends()) return setHint('pp', `<span class="hg"><span class="kc">SPACE</span>pitch</span><span class="hg"><span class="kc co">↑</span><span class="kc co">↓</span>steer</span><span class="hg"><span class="kc">←</span><span class="kc">→</span>slower / faster</span>`);
+  if (ph === 'pitch' && userDefends()) return setHint('pd', `<span class="hg"><span class="kc co">↑</span><span class="kc co">↓</span>higher / lower</span><span class="hg"><span class="kc">←</span><span class="kc">→</span>slower / faster</span>`);
+  if ((ph === 'prepitch' || ph === 'pitch') && !userDefends()) return G.bases.some(Boolean)
+    ? setHint('bts', `<span class="hg"><span class="kc">SPACE</span>swing · right after the release: steal</span><span class="hg"><span class="kc co">← ↑ ↓ →</span>move in the box</span>`)
+    : setHint('bt', `<span class="hg"><span class="kc">SPACE</span>swing</span><span class="hg"><span class="kc co">← ↑ ↓ →</span>move in the box</span>`);
+  if (ph === 'play' && userDefends()) return ball && ball.state === 'held' && ball.holder === G.ctrl
+    ? setHint('fdh', `<span class="hg"><span class="kc co">← ↑ ↓ →</span>run · aim 2nd 1st 3rd home</span><span class="hg"><span class="kc">SPACE</span>throw</span><span class="hg">tag a runner or step on the base</span>`)
+    : setHint('fd', `<span class="hg"><span class="kc">← ↑ ↓ →</span>run to the ball</span>`);
+  if (ph === 'play' && !userDefends()) return setHint('ro', `<span class="hg"><span class="kc">SPACE</span>run on / turn back</span>`);
+  setHint('', '');
+}
+
+/* ---------- flow ---------- */
+function newGame() {
+  G.steal = false; walkers = []; G.score = [0, 0]; G.inning = 1; G.half = 0; G.idx = [0, 0]; G.lineups = makeLineups(); G.timers = []; callQueue = []; pressed.length = 0; G.paused = false;
+  $('menu').hidden = true; $('over').hidden = true;
+  startHalf();
+}
+function startHalf() {
+  G.outs = 0; G.balls = 0; G.strikes = 0; G.bases = [null, null, null]; runners = [];
+  setupFielders(); resetFielders();
+  batter = G.lineups[batTeam()][G.idx[batTeam()]];
+  showCard();
+}
+function nextBatter() {
+  const t = batTeam(); G.idx[t] = (G.idx[t] + 1) % 9; G.balls = 0; G.strikes = 0;
+  batter = G.lineups[t][G.idx[t]];
+  showCard();
+}
+let cardT = 0;
+function showCard() {
+  G.phase = 'card'; cardT = 3.2; resetFielders(); runners = []; ball = null;
+  $('cWho').textContent = 'AT BAT · ' + (batTeam() === 0 ? 'YOU' : 'RIVAL');
+  $('cName').textContent = batter.name.toUpperCase();
+  anim(batter, 'idle'); batter.swingT = 0; batter.ba = 0; batter.bl = BOX.l; G.swingRes = null; batter.gone = false;
+  { const d = DUG[batTeam()]; batter.walk = { u: d[0], v: d[1], flip: false }; }
+  const pt = pitcherNow(), b = batter;
+  $('cStats').innerHTML = `<span>Power</span><b class="pip">${pips(b.pow)}</b><span>Speed</span><b class="pip">${pips(b.spd)}</b>` +
+    `<span>Today</span><b>${b.h}-${b.ab}${b.hr ? ` · ${b.hr} HR` : ''}${b.rbi ? ` · ${b.rbi} RBI` : ''}${b.sb ? ` · ${b.sb} SB` : ''}</b><span>Position</span><b>${b.pos}</b>`;
+  $('cVs').innerHTML = `<span>VS ${pt.name.toUpperCase()}</span> speed <b class="pip">${pips(pt.velo)}</b> curve <b class="pip">${pips(pt.move)}</b>`;
+  const pc = $('portrait').getContext('2d'); pc.setTransform(1, 0, 0, 1, 0, 0); pc.clearRect(0, 0, 220, 220);
+  const idle = SPR.ready && SPR.clips.B_idle.frames[batTeam()][0];
+  if (idle) { pc.save(); pc.translate(220, 0); pc.scale(-1, 1); pc.drawImage(idle, 40, 0, 140, 140, 0, 0, 220, 220); pc.restore(); }   // head & shoulders, facing left
+  else drawFig(pc, 110, 110 + 92 * 3.4 - 4, 3.4, { team: batTeam(), pose: 'stand', skin: batter.skin, stache: batter.stache, portrait: true });
+  $('card').hidden = false;
+}
+function toPrepitch() {
+  G.phase = 'prepitch'; $('card').hidden = true; resetFielders();
+  ball = { state: 'held', holder: fld('P'), u: 41, v: 41, z: 5, trail: [] };
+  pitch = null; play = null; runners = []; G.steal = false;
+  G.ctrl = userDefends() ? fld('P') : null;
+  G.aiPitchT = 1.1 + rnd() * 0.6;
+}
+
+/* ---------- pitching ---------- */
+const D0 = 41 * Math.SQRT2;            // release → plate distance (ft)
+const GAME_PITCH = 0.52;               // arcade slow-down: mph → ft/s factor
+const MPH_MIN = 50, MPH_MAX = 112, MPH_RATE = 85;   // speed changes in flight are big on purpose: they fool the batter
+function startWindup(user) {
+  G.phase = 'windup'; G.windUser = user; G.windStart = G.t;
+  G.windT = SPR.ready ? PITCH_GEO.relT : 0.3;     // ball leaves the hand at this moment of the throw animation
+  anim(fld('P'), 'throw');
+}
+function catcherCatch(p) {
+  const rem = (D0 + 6.2 - p.a) / (p.mph * GAME_PITCH);
+  if (!p.cAnim && rem <= 0.35) { p.cAnim = true; anim(fld('C'), 'catch'); }
+}
+function startPitch(user) {
+  G.phase = 'pitch';
+  // a flamethrower starts hot (up to 106) but barely moves the ball; a junkballer is slow with big movement
+  const pt = pitcherNow(), top = 80 + pt.velo * 5.2, mv = 0.45 + pt.move * 0.17;
+  pitch = { a: 0, user, top, cap: Math.min(MPH_MAX, top + 5), mv, mph: user ? top : top - 12 + rnd() * 15, l: user ? 0 : randn() * 0.9, vl: 0, steer: 0,
+    aiVl: rnd() < 0.5 ? 0 : randn() * 2.4 * mv, aiMph: rnd() < 0.5 ? 0 : randn() * 34 * mv,     // the computer pitches with a bit less trickery
+    decided: false, swing: false, contactP: 0, swingT: null, arriveT: null, done: false };
+  pitch.a = pitch.a0 = PITCH_GEO.relS; pitch.z0 = PITCH_GEO.relZ;     // the ball appears in the pitcher's hand
+  ball = { state: 'pitch', u: 41 - pitch.a * SQ, v: 41 - pitch.a * SQ, z: pitch.z0, trail: [] };
+  batter.swingT = 0;
+}
+function updatePitch(dt) {
+  const p = pitch;
+  if (G.steal) { updateRunners(dt); moveFielders(dt); }
+  if (p.user) {
+    if (keys.ArrowRight) p.mph += MPH_RATE * p.mv * dt;
+    if (keys.ArrowLeft) p.mph -= MPH_RATE * p.mv * dt;
+    p.vl = ((keys.ArrowUp ? 1 : 0) - (keys.ArrowDown ? 1 : 0)) * 7 * p.mv;   // +l (1B side) is up on screen
+  } else if (p.a > D0 * 0.3) { p.vl = p.aiVl; p.mph += p.aiMph * dt; }
+  p.mph = clamp(p.mph, MPH_MIN, p.cap || MPH_MAX);
+  p.l = clamp(p.l + p.vl * dt, -4.5, 5.2); p.steer += Math.abs(p.vl) * dt;
+  p.a += p.mph * GAME_PITCH * dt;
+  const f = (p.a - p.a0) / (D0 - p.a0), base = 41 - p.a * SQ, ramp = Math.min(f, 1) * Math.min(1, (p.a - p.a0) / 6 + 0.35);
+  ball.u = base + p.l * SQ * ramp; ball.v = base - p.l * SQ * ramp;   // steering builds up after release
+  // straight down from the hand into the lower half of the zone, dropping a little faster near the plate
+  const zEnd = PITCH_GEO.zoneLo + (PITCH_GEO.zoneHi - PITCH_GEO.zoneLo) * 0.08, fz = Math.min(f, 1.2);
+  ball.z = p.z0 + (zEnd - p.z0) * (0.6 * fz + 0.4 * fz * fz);
+  pushTrail();
+  const inZone = Math.abs(p.l) <= 1.05;
+  // AI batter decides late
+  if (p.user && !p.decided && p.a > D0 * 0.62) {
+    p.decided = true; p.swing = rnd() < (inZone ? 0.74 : 0.28); p.decMph = p.mph;
+    p.contactP = clamp(0.8 - (p.mph - 70) / 30 * 0.32 - Math.max(0, Math.abs(p.l) - 0.5) * 0.22 - Math.min(p.steer, 4) * 0.07, 0.12, 0.9);
+  }
+  // hit by pitch: the ball runs into the batter's body
+  { const aN = (ball.u + ball.v) / Math.SQRT2, lN = (ball.u - ball.v) / Math.SQRT2, ab = batter.ba + BOX.spr;
+    if (aN <= ab + 0.8 && aN >= ab - 1.6 && lN >= batter.bl - 1.1 && ball.z < PITCH_GEO.zoneHi + 1.5) return hitByPitch(); }
+  // user at the plate: SPACE early in the flight = lead runner steals, later = swing
+  if (!p.user && pressed.includes('Space')) {
+    if (G.steal) runnerSpace();
+    else if (canSteal()) startSteal();
+    else if (p.swingT === null) { p.swingT = G.t; batSwing(); }
+  }
+  const plane = p.user ? D0 : D0 - batter.ba;
+  if (p.user && p.swing && (D0 - p.a) / (p.mph * GAME_PITCH) <= 0.1 && !batter.swingT) batSwing();
+  catcherCatch(p);
+  if (p.a >= plane && p.arriveT === null) { p.arriveT = G.t; p.lHit = (ball.u - ball.v) / Math.SQRT2; }
+  if (p.arriveT !== null && !p.done) {
+    if (p.user) {        // AI is batting
+      p.done = true;
+      const fooled = clamp(Math.abs(p.mph - p.decMph) / 28, 0, 1);       // speed changed after he read the pitch
+      if (p.swing && rnd() < p.contactP * (1 - 0.9 * fooled)) {
+        const q = Math.pow(rnd(), 1.05) * (1 - Math.min(p.steer, 4) * 0.05) * (1 - 0.6 * fooled);
+        return contact(q, randn() * 0.6 + (p.mph < p.decMph ? 0.8 : -0.8) * fooled);     // slowed down → out in front (pulled)
+      }
+      return toCatcher(p.swing ? 'swing' : (inZone ? 'strike' : 'ball'));
+    } else {             // user is batting
+      const W8 = SWING_W;
+      if (p.swingT !== null) {
+        const d = p.swingT - p.arriveT;
+        if (Math.abs(d) > W8 + 0.05) SFX.whiff();
+        p.done = true;
+        const off = p.lHit - reachC(), lq = clamp(1 - (Math.abs(off) - REACH) / REACH_FADE, 0, 1);
+        const tq = Math.abs(d) <= PERFECT_W ? 1 : Math.abs(d) <= W8 ? 1 - Math.pow((Math.abs(d) - PERFECT_W) / (W8 - PERFECT_W), 1.6) * 0.85 : 0, q = tq * lq;
+        let txt = Math.abs(d) <= PERFECT_W ? 'PERFECT' : Math.abs(d) > W8 ? (d < 0 ? 'WAY EARLY' : 'WAY LATE') : d < 0 ? 'EARLY' : 'LATE';
+        if (lq < 0.6) txt += off > 0 ? ' · JAMMED' : ' · REACHING';
+        G.swingRes = { frac: clamp(0.5 + d / (2 * METER_T), 0, 1), text: txt, good: q > 0.06, t: G.t };
+        if (q > 0.06) return contact(clamp(0.12 + q * 0.95, 0, 1), clamp(-d / W8, -1, 1) + clamp(off * 0.3, -0.5, 0.5), true);
+        if (Math.abs(d) <= W8 + 0.05) SFX.whiff();
+        return toCatcher('swing');
+      }
+      if (G.t - p.arriveT > W8) { p.done = true; G.swingRes = null; return toCatcher(inZone ? 'strike' : 'ball'); }
+    }
+  }
+}
+function hitByPitch() {
+  SFX.hbp(); shake.amp = 6;
+  G.phase = 'between'; G.swingRes = null; callout('HIT BY PITCH!');
+  anim(fld('C'), 'idle');
+  ball = null;
+  if (G.steal) settleSteal();
+  later(0.6, forcedAdvance);
+}
+/* ---------- stealing (you bat): SPACE right after the release sends the lead runner ---------- */
+const STEAL_WINDOW = 0.4;      // share of the flight in which SPACE steals instead of swinging
+function leadStealer() {
+  for (let b = 2; b >= 0; b--) if (G.bases[b]) return b + 1 < 3 && G.bases[b + 1] ? null : b;   // next base must be free
+  return null;
+}
+function canSteal() {
+  const p = pitch;
+  return p && !p.user && p.swingT === null && !G.steal && (p.a - p.a0) / (D0 - p.a0) < STEAL_WINDOW && leadStealer() !== null;
+}
+function startSteal() {
+  const lb = leadStealer();
+  G.steal = true; pitch.noSwing = true; play = null;
+  runners = [];
+  for (let b = 2; b >= 0; b--) if (G.bases[b]) {
+    const s = (b + 1) * 90, go = b === lb;
+    const pl = G.bases[b], sp = sk(pl.spd || 3);      // speedsters get a bigger jump and run faster
+    runners.push({ s: go ? s + 6 + sp * 2 : s, target: go ? s + 90 : s, start: s, forced: false, p: pl, sp: go ? 24 + sp * 2.6 : 0, stealing: go });   // a slow pitch gives the runner the base, a fast one gets him
+  }
+  // the defense covers the bag
+  const T = lb + 2, cov = T === 2 ? (rnd() < 0.5 ? 'SS' : '2B') : T === 3 ? '3B' : 'C';
+  const f = fld(cov); f.tu = BASE[T % 4][0]; f.tv = BASE[T % 4][1]; f.react = 0.15; f.role = 'cover' + T;
+  callout('STEAL!', true);
+}
+const basesFromRunners = () => { const b = [null, null, null]; for (const r of runners) { const k = Math.round(clamp(r.s, 0, 360) / 90); if (k >= 1 && k <= 3) b[k - 1] = r.p; } return b; };
+function settleSteal() {      // ball four or hit-by-pitch while stealing: everyone gets the base he was going to
+  for (const r of runners.slice()) { if (r.target > r.s) r.s = r.target; if (r.s >= 360) { runners.splice(runners.indexOf(r), 1); scoreRun(); } }
+  G.bases = basesFromRunners(); runners = []; G.steal = false;
+}
+// after the catch: count the pitch, then the catcher tries to throw the runner out
+function stealPlay(kind) {
+  const c = fld('C');
+  let over = false;
+  if (kind === 'ball') {
+    G.balls++;
+    if (G.balls >= 4) { settleSteal(); G.phase = 'between'; callout('WALK!'); later(0.5, forcedAdvance); return; }
+    callout('BALL ' + G.balls, true);
+  } else {
+    G.strikes++;
+    if (G.strikes >= 3) { G.outs++; batter.ab++; over = true; callout('STRIKEOUT!'); later(0.5, strikeoutWalk); if (G.outs >= 3) { runners = []; G.steal = false; G.phase = 'between'; later(1.3, afterAtBat); return; } }
+    else callout('STRIKE ' + G.strikes, true);
+  }
+  G.phase = 'play';
+  play = { t: 0, steal: true, over, ended: false, outsThis: 0, fly: false, hr: false, caught: false, fairLock: true, retarget: 0, landing: null, samples: null };
+  ball = { state: 'held', holder: c, u: c.u, v: c.v, z: 4, trail: [], heldT: 0, decided: false };
+}
+function batSwing() { batter.swingT = G.t; anim(batter, 'swing', 0.62); }
+// the user's batter shuffles around the box: ←/→ up the box or back, ↑/↓ away from or onto the plate
+function updateBatter(dt) {
+  if (userDefends() || !batter || batter.gone || batter.walk || (batter.swingT && G.t - batter.swingT < 0.62)) return;   // only frozen while the swing itself plays
+  const da = (keys.ArrowLeft ? 1 : 0) - (keys.ArrowRight ? 1 : 0), dl = (keys.ArrowUp ? 1 : 0) - (keys.ArrowDown ? 1 : 0);
+  batter.ba = clamp(batter.ba + da * BOX.speed * dt, BOX.a0, BOX.a1);
+  batter.bl = clamp(batter.bl + dl * BOX.speed * dt, BOX.l0, BOX.l1);
+}
+const METER_T = 0.45;   // the swing meter spans ±0.45 s around the moment the ball reaches your bat
+function pushTrail() { ball.trail.push([ball.u, ball.v, ball.z]); if (ball.trail.length > 9) ball.trail.shift(); }
+
+function toCatcher(kind) {
+  G.phase = 'toCatcher'; pitch.kind = kind;
+}
+function updateToCatcher(dt) {
+  const p = pitch; p.a += p.mph * GAME_PITCH * dt;
+  const base = 41 - p.a * SQ; ball.u = base + p.l * SQ; ball.v = base - p.l * SQ; ball.z = Math.max(PITCH_GEO.zoneLo, ball.z - dt * 2); pushTrail();
+  catcherCatch(p);
+  if (G.steal) { if (pressed.includes('Space')) runnerSpace(); updateRunners(dt); moveFielders(dt); }
+  if (p.a >= D0 + 6.2) {
+    SFX.pop();
+    if (G.steal) return stealPlay(p.kind);
+    const c = fld('C'); ball = { state: 'held', holder: c, u: c.u, v: c.v, z: 4, trail: [] };
+    G.phase = 'between';
+    if (p.kind === 'ball') addBall(); else addStrike();
+  }
+}
+function returnToPitcher() {
+  const c = fld('C'), p = fld('P');
+  G.phase = 'returning';
+  later(animThrow(c, [p.u, p.v]), () => throwBall(c, [p.u, p.v], 70, () => { if (G.phase === 'returning') toPrepitch(); }));
+}
+function addBall() {
+  G.balls++;
+  if (G.balls >= 4) { callout('WALK!'); later(0.5, forcedAdvance); }
+  else { callout('BALL ' + G.balls, true); later(0.6, returnToPitcher); }
+}
+function addStrike() {
+  G.strikes++;
+  if (G.strikes >= 3) { G.outs++; batter.ab++; callout('STRIKEOUT!'); later(0.5, strikeoutWalk); later(1.3, afterAtBat); }
+  else { callout('STRIKE ' + G.strikes, true); later(0.6, returnToPitcher); }
+}
+function forcedAdvance() {
+  runners = [];
+  for (let i = 2; i >= 0; i--) if (G.bases[i]) {
+    const s = (i + 1) * 90, forced = G.bases.slice(0, i).every(Boolean);
+    runners.push({ s, target: forced ? s + 90 : s, start: s, forced: false, p: G.bases[i], sp: 15 });
+  }
+  runners.push({ s: 0, target: 90, start: 0, forced: false, p: batter, isBatter: true, sp: 15 });
+  batter.gone = true; G.phase = 'advance';
+}
+function strikeoutWalk() { if (batter.gone) return; batter.gone = true; batter.walk = null; toDugout(batter, batPos()); }
+function scoreRun(r) {
+  G.score[batTeam()]++;
+  if (!batter || G.steal || (play && play.steal) || (r && r.viaErr)) return;   // no RBI on steals, or for a runner who only scored thanks to an error
+  batter.rbi++;
+  if (play && play.caught && r && r.tagUp && !play.sacFly) { play.sacFly = true; if (batter.ab > 0) batter.ab--; }   // sacrifice fly: not an at-bat
+}
+function afterAtBat() {
+  if (G.outs >= 3) return sideRetired();
+  if (walkOff()) return gameOver();
+  nextBatter();
+}
+const walkOff = () => G.half === 1 && G.inning >= G.maxInn && G.score[0] > G.score[1];
+function sideRetired() {
+  G.phase = 'between'; callout('SIDE RETIRED');
+  G.bases.forEach((p, i) => p && toDugout(p, BASE[i + 1])); G.bases = [null, null, null];
+  for (const r of runners) toDugout(r.p, runnerPos(r)); runners = [];
+  later(1.8, () => {
+    if (G.half === 0) {
+      if (G.inning >= G.maxInn && G.score[0] > G.score[1]) return gameOver();
+      G.half = 1;
+    } else {
+      if (G.inning >= G.maxInn && G.score[0] !== G.score[1]) return gameOver();
+      G.inning++; G.half = 0;
+    }
+    startHalf();
+  });
+}
+function gameOver() {
+  G.phase = 'over'; $('card').hidden = true;
+  const win = G.score[0] > G.score[1];
+  $('overTitle').textContent = win ? 'YOU WIN!' : 'YOU LOSE';
+  $('overScore').textContent = `YOU ${G.score[0]} – ${G.score[1]} RIVAL`;
+  $('over').hidden = false;
+}
+
+/* ---------- ball physics ---------- */
+const GRAV = 32, DRAG = 0.22;
+function stepBall(b, dt) {
+  // returns event: null | 'land' | 'hr' | 'fence' | 'dead'
+  let ev = null;
+  if (b.z > 0 || b.vz > 0) {
+    b.vz -= GRAV * dt; b.vu -= b.vu * DRAG * dt; b.vv -= b.vv * DRAG * dt;
+  } else {
+    const sp = hyp(b.vu, b.vv), ns = Math.max(0, sp - 15 * dt);
+    if (sp > 0) { b.vu *= ns / sp; b.vv *= ns / sp; }
+  }
+  const pu = b.u, pv = b.v;
+  b.u += b.vu * dt; b.v += b.vv * dt; b.z += b.vz * dt;
+  if (b.z <= 0) {
+    if (b.vz < -6) { if (!b.bounced) ev = 'land'; b.bounced = true; b.vz = -b.vz * 0.42; b.vu *= 0.74; b.vv *= 0.74; }
+    else { b.vz = 0; if (!b.bounced) { b.bounced = true; ev = 'land'; } }
+    b.z = 0;
+  }
+  const d = hyp(b.u, b.v), th = Math.atan2(b.v, b.u);
+  if (th >= -0.02 && th <= Math.PI / 2 + 0.02 && b.u > -1 && b.v > -1) {
+    const r = fr(clamp(th, 0, Math.PI / 2));
+    if (d >= r && hyp(pu, pv) < r) {
+      if (b.z > FENCE_H && !b.bounced) ev = 'hr';
+      else { const nu = b.u / d, nv = b.v / d, vr = b.vu * nu + b.vv * nv; if (vr > 0) { b.vu -= 1.6 * vr * nu; b.vv -= 1.6 * vr * nv; } b.u = nu * (r - 0.5); b.v = nv * (r - 0.5); ev = ev || 'fence'; }
+    }
+  } else if (b.u < -42 || b.v < -42 || d > 470) { if (b.z <= 0.5) ev = 'dead'; }
+  return ev;
+}
+function simulate(src, T = 7, step = 1 / 30) {
+  const b = { u: src.u, v: src.v, z: src.z, vu: src.vu, vv: src.vv, vz: src.vz, bounced: src.bounced };
+  const out = []; let t = 0;
+  while (t < T) {
+    for (let i = 0; i < 2; i++) { const ev = stepBall(b, step / 2); if (ev === 'hr' || ev === 'dead') return out; }
+    t += step; out.push({ t, u: b.u, v: b.v, z: b.z, bounced: b.bounced });
+    if (b.z === 0 && hyp(b.vu, b.vv) < 0.5) break;
+  }
+  return out;
+}
+function intercept(f, samples, react = 0.28) {
+  for (const s of samples) {
+    if (s.z > 8) continue;
+    const need = react + hyp(s.u - f.u, s.v - f.v) / f.speed;
+    if (need <= s.t) return s;
+  }
+  return samples.length ? samples[samples.length - 1] : null;
+}
+
+/* ---------- the play ---------- */
+function contact(q, p, user) {
+  const pw = sk(batter.pow || 3);                    // sluggers hit it harder and lift it more
+  const mph = (q > 0.8 ? 95 + q * 12 + randn() * 2 : 55 + q * 54 + randn() * 4 * (1.2 - q)) + pw * (q > 0.35 ? 5 : 2.5);
+  batter.ab++;
+  SFX.crack(q);
+  G.hitStop = 0.04 + q * 0.11; shake.amp = 2 + q * 9;
+  G.hitFx = { t: G.t, q, at: local(batter.ba || 0, reachC()) };
+  if (user && G.swingRes) {
+    G.swingRes.exit = Math.round(mph);
+    if (q > 0.85) callout('CRUSHED!'); else if (q > 0.6) callout('SOLID CONTACT', true);
+  }
+  let la;
+  if (q > 0.8) la = rnd() < 0.14 + pw * 0.1 ? 24 + rnd() * 8 : 5 + rnd() * 19;                                  // barrelled: hard liner or deep drive
+  else if (q > 0.35) la = randn() * 12 * (1.3 - q) + 8 + q * 16;
+  else la = rnd() < 0.62 ? -14 + rnd() * 16 : 48 + rnd() * 22;
+  let spray = -p * 30 + randn() * (q > 0.8 ? 5 : 13 + (1 - q) * 26);
+  if (q > 0.8) spray += rnd() < 0.5 ? -13 : 13;                       // barrelled balls find a gap
+  if (q > 0.6) spray = clamp(spray, -38, 38);                          // a good swing stays fair
+  const th = (45 + spray) * D2R, e = mph * 1.467, lr = la * D2R;
+  const cp = local(batter.ba || 0, reachC());
+  ball = { state: 'batted', u: cp[0], v: cp[1], z: ball && ball.state === 'pitch' ? ball.z : PITCH_GEO.zMid, vu: e * Math.cos(lr) * Math.cos(th), vv: e * Math.cos(lr) * Math.sin(th), vz: e * Math.sin(lr), bounced: false, trail: [] };
+  G.phase = 'play';
+  play = { t: 0, batted: true, fly: la > 24, hr: false, ended: false, endT: 0, caught: false, fairLock: false, outsThis: 0, retarget: 0, landing: null, samples: null };
+  play.samples = simulate(ball);
+  const land = play.samples.find(s => s.z <= 0.01);
+  play.landing = land ? [land.u, land.v] : null;
+  // runners
+  runners = [];
+  const occ = G.bases.map(Boolean);
+  for (let b = 2; b >= 0; b--) if (G.bases[b]) {
+    const forced = occ.slice(0, b).every(Boolean);
+    const s = (b + 1) * 90;
+    runners.push({ s, target: forced || !play.fly ? s + 90 : s, start: s, forced, p: G.bases[b] });
+  }
+  runners.push({ s: 0, target: 90, start: 0, forced: true, p: batter, isBatter: true });
+  assignFielders();
+}
+function assignFielders() {
+  const sm = play.samples;
+  let best = null, bt = 1e9, bpt = null;
+  for (const f of F) { const pt = intercept(f, sm); if (pt && pt.t < bt) { bt = pt.t; best = f; bpt = pt; } }
+  const chaser = best;
+  play.ref = bpt ? [bpt.u, bpt.v] : null;
+  for (const f of F) { f.role = null; f.act = null; f.tu = f.tv = null; f.react = 0.25; }
+  if (chaser) { chaser.role = 'chase'; chaser.tu = bpt.u; chaser.tv = bpt.v; }
+  const S = buildSituation(chaser);
+  if (S && applySituation(S, chaser)) { ensureCoverage(chaser); G.ctrl = null; selectCtrl(true); return; }
+  const used = new Set([chaser && chaser.pos]);
+  const cover = (base, list) => { for (const p of list) if (!used.has(p)) { const f = fld(p); f.role = 'cover' + base; f.tu = BASE[base % 4][0] + (base === 1 ? 2 : 0); f.tv = BASE[base % 4][1] + (base === 3 ? 2 : 0); used.add(p); return; } };
+  const rightSide = Math.atan2(ball.vv, ball.vu) < Math.PI / 4;
+  cover(1, ['1B', '2B', 'RF']);
+  cover(2, rightSide ? ['SS', '2B'] : ['2B', 'SS']);
+  cover(3, ['3B', 'SS', 'LF']);
+  cover(4, ['C', '1B']);
+  ensureCoverage(chaser);
+  G.ctrl = null; selectCtrl(true);
+}
+// every base and home always has a defender to throw to; the pitcher stays on the mound
+function ensureCoverage(chaser) {
+  const p = fld('P');
+  if (p !== chaser) { p.tu = p.tv = null; p.role = 'mound'; p.act = null; }
+  const need = [[1, ['1B', '2B', 'RF']], [2, ['2B', 'SS', 'CF']], [3, ['3B', 'SS', 'LF']], [4, ['C', '1B', '3B']]];
+  for (const [b, list] of need) {
+    const bp = BASE[b % 4];
+    if (F.some(f => f !== chaser && f.tu !== null && hyp(f.tu - bp[0], f.tv - bp[1]) < 3)) continue;
+    const free = f => f !== chaser && f !== p && (f.pos !== 'C' || b === 4) && !(f.role || '').startsWith('cover');   // the catcher stays at the plate
+    let f = list.map(fld).find(free);
+    if (!f) f = F.filter(free).sort((a, c) => hyp(a.u - bp[0], a.v - bp[1]) - hyp(c.u - bp[0], c.v - bp[1]))[0];   // nearest free fielder
+    if (f) { f.tu = bp[0]; f.tv = bp[1]; f.role = 'cover' + b; f.act = 'cover'; f.react = 0.15; }
+  }
+}
+// once the ball is fielded: every bag (and home) keeps someone on it or on the way, so no throw goes to an empty base
+function maintainCoverage() {
+  const holder = ball.state === 'held' ? ball.holder : null, p = fld('P');
+  const userBusy = f => f === G.ctrl && userDefends() && f !== holder && play.userMoved;
+  for (let b = 1; b <= 4; b++) {
+    const bp = BASE[b % 4];
+    const has = F.some(f => f !== holder && !userBusy(f) && (f.tu !== null ? hyp(f.tu - bp[0], f.tv - bp[1]) < 4 : hyp(f.u - bp[0], f.v - bp[1]) < 5));
+    if (has) continue;
+    const free = F.filter(f => f !== holder && f !== p && (f.pos !== 'C' || b === 4) && !userBusy(f) && !(f.role || '').startsWith('cover') &&
+      !(ball.state === 'thrown' && hyp(f.u - ball.tu, f.v - ball.tv) < 14));
+    const f = free.sort((a, c) => hyp(a.u - bp[0], a.v - bp[1]) - hyp(c.u - bp[0], c.v - bp[1]))[0];
+    if (f) { f.tu = bp[0]; f.tv = bp[1]; f.role = 'cover' + b; f.act = 'cover'; f.react = 0; }
+  }
+}
+// a fielding error: the ball pops loose and has to be chased down again
+function boot(f) {
+  play.error = true; f.bootT = G.t + 0.7;
+  for (const r of runners) if (r.s < 270) r.viaErr = true;     // a runner already rounding 3rd would have scored anyway f.react = 0.35; anim(f, 'pickup', 0.45);
+  const a = rnd() * Math.PI * 2, sp = 10 + rnd() * 12;
+  ball = { state: 'batted', u: f.u, v: f.v, z: 1, vu: Math.cos(a) * sp, vv: Math.sin(a) * sp, vz: 6, bounced: true, trail: [] };
+  play.fairLock = true; callout('ERROR!');
+  reassignChaser();
+}
+// once the ball is fielded, chasers and back-ups whose job is gone drift back to their spot
+function relaxFielders() {
+  const holder = ball.state === 'held' ? ball.holder : null;
+  const deep = holder ? hyp(holder.u, holder.v) > 150 : ball.state === 'thrown' && hyp(ball.fu, ball.fv) > 150;
+  for (const f of F) {
+    if (f === holder || f.role === 'recv' || (f.role || '').startsWith('cover') || f.role === 'mound') continue;
+    if (f === G.ctrl && userDefends() && play.userMoved) continue;
+    if (deep && ['cutoff', 'relay_lead', 'cover2B_or_cut'].includes(f.act)) continue;     // the relay man stays while the ball is out there
+    if (ball.state === 'thrown' && hyp(f.u - ball.tu, f.v - ball.tv) < 14) continue;     // about to take a throw
+    if (BASE.some(q => hyp(q[0] - f.u, q[1] - f.v) < 5 && (f.tu === null || hyp(q[0] - f.tu, q[1] - f.tv) < 5))) continue;   // standing on a bag = covering it
+    const home = f.pos === 'P' ? [41, 41] : POS[f.pos];
+    if (f.tu === null && hyp(f.u - home[0], f.v - home[1]) < 1) continue;
+    f.tu = home[0]; f.tv = home[1]; f.role = null; f.act = null;
+  }
+}
+function catchBall(f) {
+  const wasFly = !ball.bounced;
+  if (wasFly && ball.z > 4.5) anim(f, 'fly', 0.62);
+  else if (ball.z > 1.5) anim(f, 'catch', 0.45);
+  else anim(f, 'pickup', 0.45);
+  ball = { state: 'held', holder: f, u: f.u, v: f.v, z: 4, trail: [], heldT: 0, decided: false };
+  if (userDefends()) G.ctrl = f;
+  for (const g of F) if (g.role === 'chase') { g.role = null; g.tu = g.tv = null; }
+  if (wasFly) {
+    play.caught = true;
+    const b = runners.find(r => r.isBatter); if (b) { runners.splice(runners.indexOf(b), 1); toDugout(b.p, runnerPos(b)); }
+    G.outs++; play.outsThis++; callout('FLY OUT!');
+    for (const r of runners) { r.tagUp = true; if (r.s !== r.start || r.target !== r.start) { r.target = r.start; r.forced = true; } }
+    // the ball is still live: runners may tag up and go once they're back on their base
+    if (userDefends()) {
+      const deep = hyp(f.u, f.v);
+      for (const r of runners.slice().sort((a, b) => b.start - a.start)) {
+        const go = (r.start >= 270 && deep > 200) || (r.start >= 180 && deep > 245) || (r.start >= 90 && deep > 300);
+        if (go && !runners.some(o => o !== r && o.start === r.start + 90 && !o.tagGo)) { r.tagGo = true; r.tagDelay = 0.25 + rnd() * 0.3; }
+      }
+    }
+  } else {
+    if (!play.fairLock && (f.u < 0 || f.v < 0)) return foul();
+    play.fairLock = true;
+  }
+}
+function throwBall(from, to, speed, onArrive) {
+  const d = hyp(to[0] - from.u, to[1] - from.v);
+  ball = { state: 'thrown', fu: from.u, fv: from.v, tu: to[0], tv: to[1], f: 0, dur: Math.max(0.15, d / speed), d, u: from.u, v: from.v, z: 5, trail: [], onArrive };
+}
+function chooseThrow(h) {
+  let best = null;
+  for (const r of runners) {
+    if (r.s === r.target) continue;
+    const T = r.target / 90, bp = BASE[T % 4];
+    const rt = Math.abs(r.target - r.s) / runnerSpeedNow(r) + (r.turnT || 0);
+    const tt = hyp(bp[0] - h.u, bp[1] - h.v) / armSpeed(h) + 0.25;
+    if (tt < rt && (!best || T > best.T)) best = { T, bp };
+  }
+  return best;
+}
+// rundown: a runner caught between bases who keeps turning around gets run at; the ball only goes
+// ahead of him when the throw beats him to a team-mate on that bag
+function rundown(h) {
+  let r = null, rd = 1e9;
+  for (const o of runners) {
+    if (o.trot || !o.turns || o.s === o.target || o.s % 90 === 0) continue;
+    const p = runnerPos(o), d = hyp(p[0] - h.u, p[1] - h.v); if (d < rd) { rd = d; r = o; }
+  }
+  if (!r || (rd > 45 && hyp(h.u, h.v) > 130)) return false;     // only a pickle when he's near, not from the outfield
+  const bp = BASE[(r.target / 90) % 4], rp = runnerPos(r);
+  const mate = F.find(f => f !== h && hyp(f.u - bp[0], f.v - bp[1]) < 5);
+  const runT = Math.abs(r.target - r.s) / runnerSpeedNow(r) + (r.turnT || 0);
+  const away = hyp(bp[0] - h.u, bp[1] - h.v) > hyp(bp[0] - rp[0], bp[1] - rp[1]);    // he's running from me
+  if (mate && away && rd > 10 && hyp(bp[0] - h.u, bp[1] - h.v) / armSpeed(h) + 0.3 < runT) { pendThrow(h, bp); return true; }
+  const dir = Math.sign(r.target - r.s), ahead = runnerPos({ s: clamp(r.s + dir * 4, 0, 360) });
+  h.tu = ahead[0]; h.tv = ahead[1]; h.react = 0; ball.decided = true;
+  return true;
+}
+function holderAct(h) {
+  const ch = chooseThrow(h);
+  ball.decided = true;
+  if (ch) {
+    const d = hyp(ch.bp[0] - h.u, ch.bp[1] - h.v);
+    const nearest = F.reduce((a, f) => hyp(f.u - ch.bp[0], f.v - ch.bp[1]) < hyp(a.u - ch.bp[0], a.v - ch.bp[1]) ? f : a);
+    if (d < 32 && nearest === h) { h.tu = ch.bp[0]; h.tv = ch.bp[1]; h.react = 0; return; }   // run to the bag
+    return pendThrow(h, ch.bp);
+  }
+  const p = fld('P');
+  const dm = hyp(h.u - MOUND[0], h.v - MOUND[1]);
+  // deep in the outfield: hit the cut-off man the trainer lined up
+  const cut = F.find(f => f !== h && ['cutoff', 'relay_lead', 'cover2B_or_cut'].includes(f.act));
+  if (cut && dm > 130) return pendThrow(h, [cut.u, cut.v]);
+  const T = sitTarget() || leadTarget();            // keep the lead runner honest
+  if (T) { const bp = BASE[T % 4]; if (hyp(bp[0] - h.u, bp[1] - h.v) > 8) return pendThrow(h, bp); }
+  if (h === p) return;
+  pendThrow(h, [p.u, p.v]);                      // nothing to gain: the play ends when the pitcher has the ball
+}
+/* user aiming: arrows snap an arrow to 1st, 2nd, 3rd, home or the pitcher; space throws */
+const AIM_BASE = { '1B': 1, '2B': 2, '3B': 3, H: 4 };
+const AIM_NAME = { '1B': '1ST', '2B': '2ND', '3B': '3RD', H: 'HOME', P: 'PITCHER' };
+function aimPoint(key) { if (key === 'P') { const p = fld('P'); return [p.u, p.v]; } return BASE[AIM_BASE[key] % 4]; }
+function aimTargets(h) {
+  const keys = ['1B', '2B', '3B', 'H']; if (h !== fld('P')) keys.push('P');
+  return keys.map(k => [k, aimPoint(k)]).filter(([, q]) => hyp(q[0] - h.u, q[1] - h.v) > 5);
+}
+const KEY_OF = ['', '1B', '2B', '3B', 'H'];
+// the base the training tool's situation says the ball goes to, while a runner is still on his way there
+function sitTarget() {
+  if (!play || !play.sit || play.sitUsed) return null;
+  const T = { '1B': 1, '2B': 2, '3B': 3, H: 4 }[play.sit.to]; if (!T) return null;
+  return runners.some(r => r.s !== r.target && r.s < T * 90 && r.target >= (T - 1) * 90 && r.target > r.s) ? T : null;
+}
+// the base ahead of the lead runner who is still running
+function leadTarget() {
+  let T = 0; for (const r of runners) if (r.target > r.s && r.target / 90 > T) T = r.target / 90;
+  return T || null;
+}
+// most logical throw: an out if one is there, else what the situation calls for, else ahead of the lead runner, else the pitcher
+function smartTarget(h) {
+  const ch = chooseThrow(h); if (ch) return ch.T;
+  return sitTarget() || leadTarget() || 0;
+}
+function defaultAim(h) {
+  const T = smartTarget(h), q = T ? BASE[T % 4] : null;
+  if (T && hyp(q[0] - h.u, q[1] - h.v) > 5) return KEY_OF[T];
+  const ts = aimTargets(h); return ts.some(t => t[0] === 'P') ? 'P' : (ts[0] || ['1B'])[0];
+}
+function aimWith(h) {
+  const dx = (keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0), dy = (keys.ArrowDown ? 1 : 0) - (keys.ArrowUp ? 1 : 0);
+  if (!dx && !dy) return;
+  // one arrow = one bag, the way the diamond lies on screen: ↑ 1st, ← 2nd, ↓ 3rd, → home
+  if (!dx || !dy) { G.aim.key = KEY_OF[dy < 0 ? 1 : dx < 0 ? 2 : dy > 0 ? 3 : 4]; return; }
+  const n = hyp(dx, dy), hx = projX(h.u, h.v), hy = projY(h.u, h.v);
+  let best = null, bs = 0.3;
+  for (const [k, q] of aimTargets(h)) {
+    const vx = projX(...q) - hx, vy = projY(...q) - hy, d = hyp(vx, vy) || 1;
+    const score = (vx * dx + vy * dy) / (d * n) - d / 4000;
+    if (score > bs) { bs = score; best = k; }
+  }
+  if (best) G.aim.key = best;
+}
+function throwAim(h) {
+  const k = G.aim && G.aim.holder === h ? G.aim.key : defaultAim(h), q = aimPoint(k);
+  if (k !== 'P') {        // closest to that bag yourself? then run there instead of throwing
+    const d = hyp(q[0] - h.u, q[1] - h.v);
+    if (d < 32 && !F.some(f => f !== h && hyp(f.u - q[0], f.v - q[1]) < d)) { h.tu = q[0]; h.tv = q[1]; h.react = 0; ball.decided = true; return; }
+  }
+  pendThrow(h, q);
+}
+function pendThrow(h, to) {
+  ball.pend = { to, at: G.t + animThrow(h, to) }; ball.decided = true; if (play) play.sitUsed = true;
+  // nobody near where the ball is going? the closest free team-mate runs there now
+  if (!F.some(f => f !== h && (f.tu !== null ? hyp(f.tu - to[0], f.tv - to[1]) < 4 : hyp(f.u - to[0], f.v - to[1]) < 6))) {
+    const nearHome = hyp(to[0], to[1]) < 30;
+    const g = F.filter(f => f !== h && !(f === G.ctrl && userDefends() && f !== h) && (f.pos !== 'C' || nearHome)).sort((a, c) => hyp(a.u - to[0], a.v - to[1]) - hyp(c.u - to[0], c.v - to[1]))[0];
+    if (g) { g.tu = to[0]; g.tv = to[1]; g.react = 0; if (!(g.role || '').startsWith('cover')) g.role = 'recv'; }
+  }
+}
+// the fielder nearest to where the ball is going gets the star
+function selectCtrl(force) {
+  if (!userDefends() || !ball || ball.state !== 'batted') return;
+  if (force) { const c = F.find(f => f.role === 'chase'); if (c) { G.ctrl = c; play.userMoved = false; return; } }   // the fielder who gets there first
+  // where the ball can first be reached (fly: landing spot; grounder: interception point)
+  const ref = play.ref || (!ball.bounced && play.landing) || [ball.u, ball.v];
+  let best = null, bd = 1e9;
+  for (const f of F) { const d = hyp(f.u - ref[0], f.v - ref[1]); if (d < bd) { bd = d; best = f; } }
+  const cur = G.ctrl ? hyp(G.ctrl.u - ref[0], G.ctrl.v - ref[1]) : 1e9;
+  if (best && best !== G.ctrl && (force || bd < cur * 0.8 - 3)) {
+    const prev = G.ctrl;
+    // the player giving up the star takes over the duty (base cover etc.) of the one getting it
+    if (prev) { prev.role = best.role === 'chase' ? null : best.role; prev.act = best.act; prev.tu = best.tu; prev.tv = best.tv; prev.react = 0; if (prev.role === null) prev.tu = prev.tv = null; }
+    G.ctrl = best; best.role = 'chase'; best.act = null; best.react = 0; play.userMoved = false;
+  }
+}
+function receive() {
+  let best = null, bd = 1e9;
+  for (const f of F) { const d = hyp(f.u - ball.tu, f.v - ball.tv); if (d < bd) { bd = d; best = f; } }
+  for (const f of F) if (f.role === 'recv') f.role = null;
+  if (best && bd < 14) { ball = { state: 'held', holder: best, u: best.u, v: best.v, z: 4, trail: [], heldT: 0, decided: false }; if (userDefends()) G.ctrl = best; }
+  else { ball = { state: 'batted', u: ball.tu, v: ball.tv, z: 2, vu: (ball.tu - ball.fu) / ball.d * 20, vv: (ball.tv - ball.fv) / ball.d * 20, vz: 0, bounced: true, trail: [] }; reassignChaser(); }
+}
+function reassignChaser() {
+  play.samples = simulate(ball, 4);
+  let best = null, bt = 1e9;
+  for (const f of F) { if (f.role && f.role.startsWith('cover')) continue; const pt = intercept(f, play.samples, 0.1); if (pt && pt.t < bt) { bt = pt.t; best = f; } }
+  if (best) { best.role = 'chase'; if (userDefends()) G.ctrl = best; }
+}
+function foul() {
+  G.phase = 'between'; callout('FOUL BALL', true);
+  if (play && play.batted && batter.ab > 0) batter.ab--;     // a foul ball is not an at-bat
+  if (G.strikes < 2) G.strikes++;
+  later(1.1, toPrepitch);
+}
+function runnerPos(r) {
+  const s = clamp(r.s, 0, 360), seg = Math.min(3, Math.floor(s / 90)), f = (s - seg * 90) / 90;
+  const a = BASE[seg], b = BASE[(seg + 1) % 4];
+  return [lerp(a[0], b[0], f), lerp(a[1], b[1], f)];
+}
+function runnerOut(r, label) {
+  runners.splice(runners.indexOf(r), 1); toDugout(r.p, runnerPos(r));
+  G.outs++; play.outsThis++;
+  if (play.outsThis === 2) callout('DOUBLE PLAY!'); else if (label) callout(label);
+}
+function updatePlay(dt) {
+  play.t += dt;
+  // ball
+  if (ball.state === 'batted') {
+    const n = 3; let ev = null;
+    for (let i = 0; i < n; i++) { const e = stepBall(ball, dt / n); if (e && !ev) ev = e; if (e === 'hr' || e === 'dead') break; }
+    pushTrail();
+    if (ev === 'land' && !play.hr) {
+      const fair = ball.u >= 0 && ball.v >= 0;
+      if (!fair) return foul();
+      if (hyp(ball.u, ball.v) > 95) play.fairLock = true;
+      if (play.fly) for (const r of runners) if (!r.isBatter && r.s === r.target && r.s === r.start) r.target = r.s + 90;
+    }
+    if (!play.fairLock && ball.bounced && (ball.u < 0 || ball.v < 0) && hyp(ball.u, ball.v) < 130) return foul();
+    if (ball.bounced && !play.fairLock && hyp(ball.u, ball.v) > 95 && ball.u >= 0 && ball.v >= 0) play.fairLock = true;
+    if (ev === 'dead') return foul();
+    if (ev === 'hr' && !play.hr) {
+      play.hr = true; play.fairLock = true; ball.state = 'gone'; callout('HOME RUN!');
+      for (const r of runners) { r.target = 360; r.forced = true; r.trot = true; }
+      for (const f of F) { f.tu = f.tv = null; }
+      for (const r of runners) scoreRun(r);          // runs count right away; the trot is just for show
+      play.hrRuns = runners.length;
+    }
+    if (ev === 'fence' && ball.state === 'batted') reassignChaser();
+    if (ball.state === 'batted') {
+      play.retarget -= dt;
+      if (play.retarget <= 0) { play.retarget = 0.25;
+        { const sm = simulate(ball, 5); let bt = 1e9; for (const f of F) { const pt = intercept(f, sm, 0.1); if (pt && pt.t < bt) { bt = pt.t; play.ref = [pt.u, pt.v]; } } }
+        selectCtrl(false); play.samples = simulate(ball, 5); for (const f of F) if (f.role === 'chase' && !(f === G.ctrl && userDefends() && play.userMoved)) { const pt = intercept(f, play.samples, 0); if (pt) { f.tu = pt.u; f.tv = pt.v; } } }
+      for (const f of F) {
+        const reach = (f === G.ctrl && userDefends() ? 5 : 3.8) + sk(f.def) * 0.8;
+        if (f.bootT > G.t) continue;
+        if (hyp(f.u - ball.u, f.v - ball.v) < reach && ball.z < 8.5 + sk(f.def)) { if (f.u > 0 && f.v > 0 && rnd() < ERR_P[f.def] * (ball.bounced ? 1 : 1.3)) boot(f); else catchBall(f); break; }
+      }
+    }
+  } else if (ball.state === 'gone') {
+    if (ball.z > 0) { ball.vz -= GRAV * dt; ball.u += ball.vu * dt; ball.v += ball.vv * dt; ball.z = Math.max(0, ball.z + ball.vz * dt); }
+  } else if (ball.state === 'thrown') {
+    ball.f += dt / ball.dur; const f = Math.min(1, ball.f);
+    ball.u = lerp(ball.fu, ball.tu, f); ball.v = lerp(ball.fv, ball.tv, f); ball.z = 5 + Math.sin(Math.PI * f) * ball.d * 0.05; pushTrail();
+    if (ball.f >= 1) ball.onArrive();
+  } else if (ball.state === 'held') {
+    const h = ball.holder; ball.u = h.u; ball.v = h.v; ball.z = 4; ball.heldT += dt;
+    if (ball.pend) { if (G.t >= ball.pend.at) throwBall(h, ball.pend.to, armSpeed(h), receive); }
+    else if (userDefends() && h === G.ctrl) {
+      if (!G.aim || G.aim.holder !== h) G.aim = { holder: h, key: defaultAim(h), manual: false };
+      const arrows = keys.ArrowUp || keys.ArrowDown || keys.ArrowLeft || keys.ArrowRight;
+      ball.idleT = arrows ? 0 : (ball.idleT || 0) + dt;
+      if (ball.heldT > 0.12 && arrows) { aimWith(h); G.aim.manual = true; }
+      else if (!G.aim.manual) G.aim.key = defaultAim(h);      // keeps snapping to the most logical throw
+      if (ball.heldT > 0.12 && pressed.includes('Space')) throwAim(h);
+      else if (ball.idleT > 6 && !ball.decided) throwAim(h);      // safety net so a play never hangs
+    } else if (ball.heldT > 0.25 && rundown(h)) { /* pickle: chasing the runner */ }
+    else if (!ball.decided && ball.heldT > 0.35) holderAct(h);
+    else if (ball.decided && ball.heldT > 1.2 && h.tu === null) { ball.decided = false; ball.heldT = 0.2; }
+  }
+  // offense: SPACE sends runners on, or back
+  if (!userDefends() && pressed.includes('Space') && !play.hr) runnerSpace();
+  // fielders
+  if (ball.state !== 'batted' && ball.state !== 'gone' && (play.covT = (play.covT || 0) - dt) <= 0) { play.covT = 0.2; maintainCoverage(); relaxFielders(); }
+  moveFielders(dt);
+  updateRunners(dt);
+  checkOutsAndEnd();
+}
+// SPACE for the batting side: runners on the move turn around (forward ↔ back to the base behind);
+// if nobody is running free, everyone standing on a base takes off for the next one
+function runnerSpace() {
+  // after a catch: a runner heading back can be told to tag up and go the moment he touches the base
+  for (const r of runners) if (r.tagUp && r.forced && r.target < r.s) r.tagGo = !r.tagGo;
+  const free = runners.filter(r => !r.trot && !r.forced && r.s !== r.target && r.s > 0);
+  if (free.length) {
+    for (const r of free) {
+      const behind = Math.floor(r.s / 90) * 90, ahead = behind + 90;
+      const to = r.target > r.s ? behind : ahead;
+      if (runners.some(o => o !== r && (o.target === to || (o.s === to && o.s === o.target)))) continue;   // base taken
+      r.target = to; r.turns = (r.turns || 0) + 1; r.turnT = 0.3;
+      if (to > r.s && (G.steal || (play && play.steal))) r.stealing = true;     // stopping and turning around costs a moment
+    }
+    return;
+  }
+  for (const r of runners) if (r.s === r.target && r.s < 360 && r.s > 0 && !runners.some(o => o !== r && o.target === r.s + 90)) { r.target += 90; r.forced = false; if (G.steal || (play && play.steal)) r.stealing = true; }
+}
+function updateRunners(dt) {
+  for (const r of runners.slice()) {
+    if (r.tagGo && r.s === r.target && r.s === r.start && r.tagDelay !== undefined) {     // tagged up: off to the next base
+      r.tagDelay -= dt;
+      if (r.tagDelay <= 0) {
+        if (!runners.some(o => o !== r && (o.target === r.s + 90 || (o.s === r.s + 90 && o.s === o.target)))) { r.tagGo = false; r.tagDelay = undefined; r.target = r.s + 90; r.forced = false; callout('TAGGING UP!'); }
+        else if ((r.tagWait = (r.tagWait || 0) + 0.1) < 1.6) r.tagDelay = 0.1;     // runner ahead still on the bag: wait for him
+        else { r.tagGo = false; r.tagDelay = undefined; } }
+      continue;
+    }
+    if (r.s === r.target) continue;
+    if (r.turnT > 0) { r.turnT -= dt; continue; }
+    const sp = runnerSpeedNow(r), dir = Math.sign(r.target - r.s);
+    r.s += dir * sp * dt;
+    // fair or foul isn't known yet: nobody touches home until it is
+    if (dir > 0 && r.s > 356 && play && !play.fairLock && !play.hr && ball && ball.state === 'batted' && !play.steal && !G.steal && G.phase === 'play') { r.s = 356; continue; }
+    if ((dir > 0 && r.s >= r.target) || (dir < 0 && r.s <= r.target)) {
+      r.s = r.target;
+      if (r.s >= 360) { runners.splice(runners.indexOf(r), 1); if (G.outs < 3 && !r.trot) { scoreRun(r); callout('RUN SCORED!'); } if (r.p) toDugout(r.p, BASE[0]); continue; }
+      if (dir < 0) { r.start = r.s; r.forced = false; if (r.tagGo) r.tagDelay = r.tagDelay || 0.05; }
+      if (dir > 0 && !r.trot) {
+        if (r.stealing && r.p) { r.p.sb++; r.stealing = false; }
+        r.forced = false; r.start = r.s; r.sp = 0;
+        const trailing = runners.some(o => o !== r && o.target === r.s && o.s < r.s);
+        const loose = ball && ball.state === 'batted' && hyp(ball.u, ball.v) > 150 - sk((r.p && r.p.spd) || 3) * 45 && userDefends();   // speedsters stretch it
+        if (trailing) { r.target += 90; r.forced = true; }
+        else if (loose) r.target += 90;
+      }
+    }
+  }
+}
+const TAG_R = 2.6;          // feet between two bodies that touch
+function checkOutsAndEnd() {
+  // outs on the bases
+  if (ball.state === 'held') {
+    const h = ball.holder;
+    for (const r of runners.slice()) {
+      if (r.s === r.target) continue;
+      const T = r.target / 90, bp = BASE[T % 4], rp = runnerPos(r);
+      const onBag = hyp(h.u - bp[0], h.v - bp[1]) < 4.5;
+      // a tag needs real contact: bodies touching, or the runner sliding into the glove at the bag
+      const touch = hyp(h.u - rp[0], h.v - rp[1]) < TAG_R || (onBag && hyp(rp[0] - bp[0], rp[1] - bp[1]) < 2.5 && hyp(h.u - rp[0], h.v - rp[1]) < 5);
+      if ((onBag && r.forced) || touch) runnerOut(r, onBag && r.forced ? 'FORCE OUT!' : 'TAGGED OUT!');
+    }
+  }
+  // end of play
+  if (!play.ended) {
+    const moving = runners.some(r => r.s !== r.target);
+    if (G.outs >= 3) endPlay(0.9);
+    else if (play.hr) { if (!runners.length || play.t > 30) endPlay(0.8); }       // after the last runner has touched home
+    else if (!moving && ball.state === 'held' && ball.holder === fld('P') && ball.heldT > 0.4) endPlay(0.7);   // over once the pitcher has it back
+    else if (play.t > 30) endPlay(0.2);
+  }
+}
+function endPlay(delay) {
+  play.ended = true;
+  if (play.batted && !play.statDone) {          // a hit: the batter is safe, nobody was put out and no error helped him
+    play.statDone = true;
+    const br = runners.find(r => r.isBatter);
+    if (play.hr) { batter.h++; batter.hr++; }
+    else if (br && br.s >= 90 && !play.error && !play.outsThis) batter.h++;
+  }
+  if (play.steal) return later(delay, () => {
+    if (G.outs >= 3) for (const r of runners) toDugout(r.p, runnerPos(r));
+    G.bases = G.outs < 3 ? basesFromRunners() : [null, null, null]; runners = []; G.steal = false;
+    if (G.outs >= 3 || play.over) return afterAtBat();
+    if (walkOff()) return gameOver();
+    toPrepitch();
+  });
+  later(delay, () => {
+    const b = [null, null, null];
+    if (G.outs < 3) for (const r of runners) { const k = Math.round(Math.min(r.s, 270) / 90); if (k >= 1 && k <= 3) b[k - 1] = r.p; }
+    else for (const r of runners) toDugout(r.p, runnerPos(r));
+    runners = [];
+    G.bases = b; G.balls = 0; G.strikes = 0;
+    afterAtBat();
+  });
+}
+function moveFielders(dt) {
+  for (const f of F) {
+    const holds = ball.state === 'held' && ball.holder === f, user = f === G.ctrl && userDefends() && G.phase === 'play';
+    if (holds && f.tu === null && !user) continue;
+    if (holds && ball.pend) continue;                      // busy throwing
+    let du = 0, dv = 0, sp = f.speed;
+    if (user) {
+      const dx = (keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0), dy = (keys.ArrowDown ? 1 : 0) - (keys.ArrowUp ? 1 : 0);
+      if (dx || dy) { du = (-dx / 0.866 - 2 * dy) / 2; dv = (-dx / 0.866 + 2 * dy) / 2; sp = f.speed + 2; f.tu = f.tv = null; play.userMoved = true; }
+      else if (!holds && (play.userMoved || play.t < 1.4)) continue;   // idle player: AI helps out after a moment
+    }
+    if (f.tu !== null && !inField(f.tu, f.tv)) [f.tu, f.tv] = intoField([f.tu, f.tv]);
+    if (!du && !dv) {
+      if (f.tu === null) continue;
+      if (f.react > 0) { f.react -= dt; continue; }
+      du = f.tu - f.u; dv = f.tv - f.v;
+      const d = hyp(du, dv); if (d < 0.6) { f.u = f.tu; f.v = f.tv; if (ball.state === 'held' && ball.holder === f) f.tu = f.tv = null; continue; }
+      if (d < sp * dt) { f.u = f.tu; f.v = f.tv; continue; }
+    }
+    const n = hyp(du, dv) || 1, nu = f.u + du / n * sp * dt, nv = f.v + dv / n * sp * dt;
+    if (inField(nu, nv)) { f.u = nu; f.v = nv; }
+    else if (inField(nu, f.v)) f.u = nu;              // slide along the wall
+    else if (inField(f.u, nv)) f.v = nv;
+    else continue;
+    f.flip = (-(du + dv) * 0.866) < 0; f.face = f.flip;
+    f.moving = true;
+  }
+  separateFielders();
+}
+// every fielder has a small body: nobody stands inside a team-mate (backing up stays a step behind)
+const BODY = 3.4;
+function separateFielders() {
+  const fixed = f => (ball.state === 'held' && ball.holder === f) || (f.tu !== null && hyp(f.tu - f.u, f.tv - f.v) < 0.7 && BASE.some(b => hyp(b[0] - f.u, b[1] - f.v) < 2));
+  for (let it = 0; it < 2; it++)
+    for (let i = 0; i < F.length; i++) for (let j = i + 1; j < F.length; j++) {
+      const a = F[i], b = F[j]; let du = b.u - a.u, dv = b.v - a.v, d = hyp(du, dv);
+      if (d >= BODY) continue;
+      if (d < 0.01) { du = 1; dv = 0.3; d = hyp(du, dv); }
+      const push = BODY - d, fa = fixed(a), fb = fixed(b);
+      if (fa && fb) continue;
+      const wa = fa ? 0 : fb ? 1 : 0.5, wb = 1 - wa, nu = du / d, nv = dv / d;
+      const au = a.u - nu * push * wa, av = a.v - nv * push * wa, bu = b.u + nu * push * wb, bv = b.v + nv * push * wb;
+      if (inField(au, av)) { a.u = au; a.v = av; }
+      if (inField(bu, bv)) { b.u = bu; b.v = bv; }
+      // a target inside the team-mate: settle where you were pushed to, instead of bumping forever
+      for (const [m, o] of [[a, b], [b, a]]) if (m.tu !== null && !fixed(m) && !(m.role || '').startsWith('cover') && !BASE.some(q => hyp(q[0] - m.tu, q[1] - m.tv) < 4) && hyp(m.tu - o.u, m.tv - o.v) < BODY) { m.tu = m.u; m.tv = m.v; }
+    }
+}
+
+/* ---------- drawing: field ---------- */
+function pathW(pts, z = 0) { ctx.beginPath(); pts.forEach((p, i) => { const s = scr(p[0], p[1], z); i ? ctx.lineTo(s[0], s[1]) : ctx.moveTo(s[0], s[1]); }); ctx.closePath(); }
+function circW(cu, cv2, r, n = 40) { const a = []; for (let i = 0; i < n; i++) { const t = i / n * Math.PI * 2; a.push([cu + r * Math.cos(t), cv2 + r * Math.sin(t)]); } return a; }
+function lineW(a, b, w, col) { const s = scr(a[0], a[1]), e = scr(b[0], b[1]); ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(s[0], s[1]); ctx.lineTo(e[0], e[1]); ctx.stroke(); }
+function drawField() {
+  const k = PX();
+  ctx.fillStyle = C.sky; ctx.fillRect(0, 0, W, H);
+  // stands rings
+  for (let off = 130, i = 0; off > 0; off -= 9, i++) { pathW(standsPoly(off)); ctx.fillStyle = i % 2 ? C.seat : C.seat2; ctx.fill(); }
+  pathW(standsPoly(132)); ctx.strokeStyle = C.concrete; ctx.lineWidth = Math.max(2, 4 * k); ctx.stroke();
+  // crowd
+  const cr = Math.max(1.2, 1.3 * k);
+  for (const d of CROWD) { const s = scr(d[0], d[1]); if (s[0] < -5 || s[1] < -5 || s[0] > W + 5 || s[1] > H + 5) continue; ctx.fillStyle = d[2]; ctx.beginPath(); ctx.arc(s[0], s[1] - cr, cr, 0, 7); ctx.fill(); }
+  // concourse
+  pathW(standsPoly(8)); ctx.fillStyle = C.concrete; ctx.fill();
+  // ground
+  pathW(GROUND); ctx.fillStyle = C.grass; ctx.fill();
+  ctx.save(); pathW(GROUND); ctx.clip();
+  ctx.fillStyle = C.grass2;
+  for (let u = -60; u < 480; u += 24) { pathW([[u, -80], [u + 12, -80], [u + 12, 480], [u, 480]]); ctx.fill(); }
+  // warning track
+  ctx.beginPath(); fencePts(0).forEach((p, i) => { const s = scr(p[0], p[1]); i ? ctx.lineTo(s[0], s[1]) : ctx.moveTo(s[0], s[1]); });
+  fencePts(-15).reverse().forEach(p => { const s = scr(p[0], p[1]); ctx.lineTo(s[0], s[1]); }); ctx.closePath(); ctx.fillStyle = C.track; ctx.fill();
+  // infield dirt (fair side)
+  ctx.save(); pathW([[-14, -14], [460, -14], [460, 460], [-14, 460]]); ctx.clip();
+  pathW(circW(MOUND[0], MOUND[1], 95)); ctx.fillStyle = C.dirt; ctx.fill();
+  ctx.restore();
+  pathW([[9, 6], [84, 6], [84, 84], [6, 84], [6, 9]]); ctx.fillStyle = C.grass; ctx.fill();
+  ctx.save(); pathW([[9, 6], [84, 6], [84, 84], [6, 84], [6, 9]]); ctx.clip(); ctx.fillStyle = C.grass2;
+  for (let u = -60; u < 480; u += 24) { pathW([[u, -80], [u + 12, -80], [u + 12, 480], [u, 480]]); ctx.fill(); }
+  ctx.restore();
+  pathW(circW(0, 0, 14)); ctx.fillStyle = C.dirt; ctx.fill();
+  for (const b of BASE.slice(1)) { pathW(circW(b[0], b[1], 9)); ctx.fillStyle = C.dirt; ctx.fill(); }
+  pathW(circW(MOUND[0], MOUND[1], 9)); ctx.fillStyle = C.dirt2; ctx.fill();
+  ctx.restore();
+  // lines
+  ctx.lineCap = 'round';
+  lineW([0, 0], [fr(0), 0], Math.max(1.5, 0.5 * k), C.cream);
+  lineW([0, 0], [0, fr(Math.PI / 2)], Math.max(1.5, 0.5 * k), C.cream);
+  // batter's boxes
+  for (const sgn of [-1, 1]) { pathW([local(-3, sgn * 2), local(3, sgn * 2), local(3, sgn * 6), local(-3, sgn * 6)]); ctx.strokeStyle = 'rgba(243,233,210,.8)'; ctx.lineWidth = Math.max(1, 0.25 * k); ctx.stroke(); }
+  // dugouts: a dark trench with a roof, cut into the wall along each foul line
+  for (const [a, b] of [[0, 1], [1, 0]]) {
+    const P = (x, y) => a === 0 ? [x, y] : [y, x];
+    pathW([P(36, -37), P(88, -37), P(88, -44), P(36, -44)]); ctx.fillStyle = C.ink; ctx.fill();
+    pathW([P(38, -38.5), P(86, -38.5), P(86, -40), P(38, -40)]); ctx.fillStyle = C.wood || '#8A5A3C'; ctx.fill();
+    const r0 = scr(...P(34, -44), 5), r1 = scr(...P(90, -44), 5);
+    ctx.strokeStyle = C.greenD; ctx.lineWidth = Math.max(3, 1.4 * k); ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(r0[0], r0[1]); ctx.lineTo(r1[0], r1[1]); ctx.stroke();
+  }
+  // plate & bases & rubber
+  pathW([local(0.7, -0.7), local(0.7, 0.7), local(0, 0.7), local(-0.7, 0), local(0, -0.7)]); ctx.fillStyle = C.cream; ctx.fill();
+  for (const b of BASE.slice(1)) { pathW([[b[0] - 1.3, b[1] - 1.3], [b[0] + 1.3, b[1] - 1.3], [b[0] + 1.3, b[1] + 1.3], [b[0] - 1.3, b[1] + 1.3]]); ctx.fillStyle = C.cream; ctx.fill(); }
+  pathW([local(60.5, -1), local(60.5, 1), local(61, 1), local(61, -1)]); ctx.fillStyle = C.cream; ctx.fill();
+  // outfield wall
+  const fp = fencePts(0);
+  ctx.beginPath(); fp.forEach((p, i) => { const s = scr(p[0], p[1], 0); i ? ctx.lineTo(s[0], s[1]) : ctx.moveTo(s[0], s[1]); });
+  fp.slice().reverse().forEach(p => { const s = scr(p[0], p[1], FENCE_H); ctx.lineTo(s[0], s[1]); }); ctx.closePath(); ctx.fillStyle = C.greenD; ctx.fill();
+  ctx.beginPath(); fp.forEach((p, i) => { const s = scr(p[0], p[1], FENCE_H); i ? ctx.lineTo(s[0], s[1]) : ctx.moveTo(s[0], s[1]); }); ctx.strokeStyle = C.cream; ctx.lineWidth = Math.max(1.5, 0.5 * k); ctx.stroke();
+  // foul poles
+  for (const th of [0, Math.PI / 2]) { const r = fr(th), s0 = scr(r * Math.cos(th), r * Math.sin(th), 0), s1 = scr(r * Math.cos(th), r * Math.sin(th), 40); ctx.strokeStyle = C.star; ctx.lineWidth = Math.max(2, 0.8 * k); ctx.beginPath(); ctx.moveTo(s0[0], s0[1]); ctx.lineTo(s1[0], s1[1]); ctx.stroke(); }
+}
+
+/* ---------- drawing: figures (placeholder poses, animation comes later) ---------- */
+function drawFig(c, x, y, k, o) {
+  const tm = TEAM[o.team], skin = o.skin || SKINS[0];
+  c.save(); c.translate(x, y); c.scale(o.flip ? -k : k, k); c.lineCap = 'round'; c.lineJoin = 'round';
+  const L = (x1, y1, x2, y2, w, col) => { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke(); };
+  const E = (cx, cy, rx, ry, col) => { c.fillStyle = col; c.beginPath(); c.ellipse(cx, cy, rx, ry, 0, 0, 7); c.fill(); };
+  const R = (rx, ry, w, h, r, col) => { c.fillStyle = col; c.beginPath(); c.roundRect(rx, ry, w, h, r); c.fill(); };
+  const pose = o.pose || 'stand';
+  if (!o.portrait) E(0, 0, 22, 6, 'rgba(20,28,12,.35)');
+  const crouch = pose === 'catch';
+  const hy = crouch ? -73 : -92;   // head y
+  if (crouch) {
+    E(-12, -3, 8, 4, C.brown); E(12, -3, 8, 4, C.brown);
+    c.fillStyle = C.cream; c.beginPath(); c.moveTo(-18, -6); c.lineTo(-14, -30); c.lineTo(14, -30); c.lineTo(18, -6); c.closePath(); c.fill();
+    R(-17, -60, 34, 32, 10, tm.jersey); R(-12, -58, 24, 26, 6, 'rgba(19,27,35,.55)');
+    E(-20, -36, 9, 9, C.glove);
+  } else {
+    let l1 = [-9, -32, -11, -4], l2 = [9, -32, 11, -4], a1 = [-15, -74, -18, -52], a2 = [15, -74, 18, -52];
+    if (pose === 'run') { const ph = (Math.floor(G.t * 9) % 2) ? 1 : -1; l1 = [-9, -32, -9 - 11 * ph, -6]; l2 = [9, -32, 9 + 11 * ph, -8]; a1 = [-15, -74, -15 + 10 * ph, -56]; a2 = [15, -74, 15 - 10 * ph, -56]; }
+    if (pose === 'bat' || pose === 'swing') { l1 = [-9, -32, -15, -4]; l2 = [9, -32, 15, -4]; }
+    L(...l1, 8, tm.socks); L(...l2, 8, tm.socks);
+    E(l1[2] - 1, l1[3] + 1, 8, 4, C.brown); E(l2[2] + 1, l2[3] + 1, 8, 4, C.brown);
+    c.fillStyle = C.cream; c.beginPath(); c.moveTo(-15, -32); c.lineTo(-14, -54); c.lineTo(14, -54); c.lineTo(15, -32); c.lineTo(5, -32); c.lineTo(0, -42); c.lineTo(-5, -32); c.closePath(); c.fill();
+    if (pose === 'bat') L(12, -78, 32, -130, 7, C.bat);
+    if (pose === 'pitch') { a2 = [15, -74, 24, -96]; }
+    if (pose !== 'bat' && pose !== 'swing') { L(...a1, 7, skin); L(...a2, 7, skin); }
+    R(-15, -80, 30, 30, 9, tm.jersey);
+    if (tm.stripe) { R(-8, -79, 3.5, 28, 0, tm.stripe); R(-1.5, -79, 3.5, 28, 0, tm.stripe); R(5, -79, 3.5, 28, 0, tm.stripe); }
+    if (pose === 'bat') { c.strokeStyle = skin; c.lineWidth = 7; c.beginPath(); c.moveTo(-13, -74); c.lineTo(4, -64); c.lineTo(12, -78); c.moveTo(13, -74); c.lineTo(12, -78); c.stroke(); }
+    if (pose === 'swing') { L(-13, -70, 14, -66, 7, skin); L(13, -72, 14, -66, 7, skin); L(14, -66, 52, -64, 7, C.bat); }
+    if (pose === 'stand' || pose === 'run') E(a1[2], a1[3] + 2, 7, 7, C.glove);
+    if (o.hasBall && pose === 'pitch') E(26, -100, 4.5, 4.5, C.cream);
+  }
+  // head
+  E(0, hy, 13, 13, skin);
+  const st = o.stache | 0;
+  if (st === 2) { c.fillStyle = C.brown; c.beginPath(); c.arc(0, hy, 13, 0.15, Math.PI - 0.15); c.fill(); }
+  if (st !== 3) { c.fillStyle = C.brown; c.beginPath(); const w = st === 1 ? 8 : 6; c.moveTo(-w, hy + 5); c.quadraticCurveTo(0, hy + 1, w, hy + 5); c.quadraticCurveTo(0, hy + 8, -w, hy + 5); c.fill(); }
+  E(-4, hy - 2, 1.8, 1.8, C.brown); E(4, hy - 2, 1.8, 1.8, C.brown);
+  if (crouch) { c.strokeStyle = '#131B23'; c.lineWidth = 2.5; c.beginPath(); for (const yy of [-6, 0, 6]) { c.moveTo(-8, hy + yy); c.lineTo(8, hy + yy); } c.stroke(); }
+  c.fillStyle = tm.cap; c.beginPath();
+  if (pose === 'bat' || pose === 'swing') { c.moveTo(-14, hy + 2); c.quadraticCurveTo(-14, hy - 16, 0, hy - 16); c.quadraticCurveTo(14, hy - 16, 14, hy + 2); c.lineTo(16, hy + 6); c.lineTo(-16, hy + 6); c.closePath(); c.fill(); }
+  else { c.moveTo(-13, hy - 2); c.quadraticCurveTo(-13, hy - 16, 0, hy - 16); c.quadraticCurveTo(13, hy - 16, 13, hy - 2); c.closePath(); c.fill(); if (!crouch) R(6, hy - 4, 11, 3, 1.5, tm.cap); }
+  c.restore();
+}
+function drawStar(x, y, r) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(1, 0.45); ctx.fillStyle = C.star; ctx.beginPath();
+  for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.45 : r; ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); }
+  ctx.closePath(); ctx.fill(); ctx.restore();
+}
+/* ---------- character sprites, baked from honkbal-animaties.html ----------
+   The rig in that file is the single source of truth: we load it in a hidden iframe,
+   pose every character per frame, and rasterise the SVG into small canvases.
+   Sprites face right natively; flip = face left. */
+const SPK = 0.14;   // sprite px per SVG unit
+const CHAR = {
+  B: { hip: 510, ground: 34, ft: 0.0125, box: [-240, -67, 1500, 1500] },
+  P: { hip: 511, ground: 185, ft: 0.0175, box: [-89, 82, 1200, 1200] },
+  F: { hip: 511, ground: 185, ft: 0.0175, box: [-89, 82, 1200, 1200] },
+  C: { hip: 511, ground: 185, ft: 0.0175, box: [-89, 82, 1200, 1200] }
+};
+for (const k in CHAR) { const c = CHAR[k], gy = 1417.32 - c.ground; c.ax = (c.hip - c.box[0]) * SPK; c.ay = (gy - c.box[1]) * SPK; }
+const steps = (a, b, fps, excl) => { const o = []; for (let t = a; excl ? t < b - 1e-6 : t <= b + 1e-6; t += 1 / fps) o.push(t); return o; };
+const RUN = ['run', 'run', null, steps(0.5, 1.0, 16, true), {}];
+// [clip, mode, action, times, options]
+const CLIPS = {
+  B: [['idle', 'idle', null, [0], { noBat: false }], ['swing', 'act', 'swing', steps(0.55, 1.6, 15), {}], RUN, ['stand', 'idle', null, [0], { noBat: true }]],
+  P: [['idle', 'idle', null, [0], { ball: true }], ['idleNo', 'idle', null, [0], { ball: false }], ['throw', 'act', 'throw', steps(0, 1.8, 15), { ball: true }],
+      ['catch', 'act', 'catch', steps(0, 1.3, 15), { ball: false }], ['run', 'run', null, steps(0.5, 1.0, 16, true), { ball: false }]],
+  C: [['idle', 'idle', null, [0], { ball: false }], ['idleBall', 'idle', null, [0], { ball: true }], ['catch', 'act', 'catch', steps(0, 1.2, 15), { ball: false }],
+      ['throw', 'act', 'throw', steps(0, 2.0, 15), { ball: true }], ['run', 'run', null, steps(0.5, 1.0, 16, true), { ball: false }]],
+  F: [['idle', 'idle', null, [0], { ball: false }], ['idleBall', 'idle', null, [0], { ball: true }], ['run', 'run', null, steps(0.5, 1.0, 16, true), { ball: false }],
+      ['pickup', 'act', 'pickup', steps(0, 1.5, 15), { ball: false }], ['catch', 'act', 'catch', steps(0, 1.3, 15), { ball: false }],
+      ['fly', 'act', 'fly', steps(0, 1.5, 15), { ball: false }], ['throw', 'act', 'throw', steps(0, 2.0, 15), { ball: true }]]
+};
+const SPR = { ready: false, failed: false, clips: {} };
+const SLEEVE = '#cf4f2e';                         // sleeves a shade darker than the shirt, so the arms read in front of the body
+const recolor = s => s.replace(/#f2633e|#fc5d39/gi, '#34726a').replace(new RegExp(SLEEVE, 'gi'), '#285a53');
+// fixes on top of the rig while baking (the rig file itself stays as it is):
+// - pitcher, catcher and fielders have a tiny stub as left foot: give it the same shoe as the right foot
+// - darker sleeves
+function fixFigure(g, footL) {
+  const o = g.cloneNode(true);
+  if (footL) { const fl = o.querySelector('[data-bone="footL"]'); if (fl) fl.setAttribute('d', footL); }
+  o.querySelectorAll('[data-limb^="sleeve"]').forEach(e => { if ((e.getAttribute('fill') || '').toLowerCase() === '#f2633e') e.setAttribute('fill', SLEEVE); });
+  return o;
+}
+// the right shoe's outline, moved so its heel and top line up with the left stub
+function shoeForLeft(svg) {
+  const fl = svg.querySelector('[data-bone="footL"]'), fr = svg.querySelector('[data-bone="footR"]'); if (!fl || !fr) return null;
+  const a = fl.getBBox(), b = fr.getBBox();
+  if (a.width > b.width * 0.7) return null;                         // already a real shoe (the batter)
+  const d = fr.getAttribute('d') || '', m = d.match(/^\s*m\s*(-?[\d.]+)[ ,]+(-?[\d.]+)/);
+  if (!m || /[A-Z]/.test(d.slice(m[0].length))) return null;        // only for paths made of relative steps
+  const x = +m[1] + (a.x - b.x), y = +m[2] + (a.y + a.height - b.y - b.height);
+  return `m ${x.toFixed(3)},${y.toFixed(3)}` + d.slice(m[0].length);
+}
+function rasterize(str, w, h) {
+  return new Promise(res => {
+    const img = new Image();
+    img.onload = () => { const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(img, 0, 0, w, h); res(c); };
+    img.onerror = () => res(null);
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(str);
+  });
+}
+function plainKit(g) {
+  const o = g.cloneNode(true);
+  o.querySelectorAll('[fill]').forEach(e => {
+    const f = e.getAttribute('fill').toLowerCase();
+    if (f === '#edfbfd') e.setAttribute('fill', '#f2633e');        // shirt: solid coral
+    else if (f === '#fbfaf8') e.setAttribute('fill', '#d0d0d0');   // pants: grey like the fielders
+  });
+  const st = [...o.querySelectorAll('[data-bone="upper"]')].find(e => (e.getAttribute('d') || '').startsWith('M 533.457'));
+  if (st) st.remove();                                               // the shirt stripes
+  return o;
+}
+async function bakeSprites() {
+  const fr = document.createElement('iframe');
+  fr.src = '/homerunheroes/honkbal-animaties.html';
+  fr.setAttribute('aria-hidden', 'true'); fr.tabIndex = -1;
+  fr.style.cssText = 'position:fixed;left:-5000px;top:0;width:1400px;height:1000px;visibility:hidden';
+  document.body.append(fr);
+  await new Promise((res, rej) => { fr.onload = res; setTimeout(() => rej(new Error('timeout')), 10000); });
+  const chars = fr.contentWindow.eval('({B,P,F,C})');
+  const ser = new XMLSerializer(), jobs = [];
+  for (const key of Object.keys(CLIPS)) {
+    const c = chars[key], svg = c.svg, fig = svg.querySelector('#' + key + '_fig');
+    const defs = svg.querySelector(':scope > defs'), defsStr = defs ? ser.serializeToString(defs) : '';
+    const m = CHAR[key], w = Math.round(m.box[2] * SPK), h = Math.round(m.box[3] * SPK);
+    const footL = shoeForLeft(svg);
+    for (const [name, mode, act, times, opt] of CLIPS[key]) {
+      const clip = { fps: times.length > 1 ? Math.round(1 / (times[1] - times[0])) : 1, t0: times[0], loop: mode === 'run', n: times.length, frames: [[], []] };
+      SPR.clips[key + '_' + name] = clip;
+      times.forEach((t, i) => {
+        if ('ball' in opt) c.st.hasBall = opt.ball;
+        c.start(mode, act);
+        if ('noBat' in opt) c.st.noBat = opt.noBat;
+        c.st.t = t; c.frame(0);
+        const g = fixFigure(fig, footL); g.removeAttribute('transform');
+        g.querySelectorAll('.rig,.ballFree,.batFree').forEach(e => e.remove());
+        const wrap = gg => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${m.box.join(' ')}" width="${w}" height="${h}">${defsStr}<g transform="matrix(1 0 0 -1 0 1417.32)">${ser.serializeToString(gg)}</g></svg>`;
+        const str = wrap(g);
+        // the rig's batter wears the striped rival kit; our (orange) batters get the plain kit of our fielders
+        const kit = key === 'B' ? wrap(plainKit(g)) : str;     // batters wear the same plain kit as their fielders
+        jobs.push(rasterize(kit, w, h).then(cv => clip.frames[0][i] = cv));
+        jobs.push(rasterize(recolor(kit), w, h).then(cv => clip.frames[1][i] = cv));
+      });
+    }
+  }
+  await Promise.all(jobs);
+  // pitch geometry from the rig: where the ball leaves the pitcher's hand, and the batter's strike zone
+  // our ball flies arcade-slow, so it leaves the hand where the arm is furthest forward (on a baked frame)
+  const p = chars.P, jb = chars.B.o.J, mP = CHAR.P, mB = CHAR.B, hd = p.o.J.HdL;
+  const handAt = t => {
+    p.st.hasBall = true; p.start('act', 'throw'); p.st.t = t; p.frame(0);
+    const m = (p.svg.querySelector('[data-bone="armFL"]').getAttribute('transform') || '').match(/-?[\d.]+(e-?\d+)?/g);
+    return m ? [m[0] * hd[0] + m[2] * hd[1] + +m[4], m[1] * hd[0] + m[3] * hd[1] + +m[5]] : null;
+  };
+  let best = null;
+  for (let i = 8; i <= 13; i++) { const t = i / 15, h = handAt(t); if (h && (!best || h[0] > best.h[0])) best = { t, h }; }
+  if (best) {
+    PITCH_GEO.relT = best.t;
+    PITCH_GEO.relS = (best.h[0] - mP.hip) * mP.ft / 1.2247; PITCH_GEO.relZ = (best.h[1] - mP.ground) * mP.ft;
+  }
+  const zb = y => (y - mB.ground) * mB.ft;
+  PITCH_GEO.zoneLo = zb(jb.KL[1]); PITCH_GEO.zoneHi = (zb(jb.W[1]) + zb(jb.SL[1])) / 2;
+  PITCH_GEO.zMid = (PITCH_GEO.zoneLo + PITCH_GEO.zoneHi) / 2;
+  fr.remove();
+  SPR.ready = true;
+}
+// release point (s = feet in front of the pitcher's feet along the pitch line, z = height) and strike zone
+const PITCH_GEO = { relT: 0.62, relS: 0, relZ: 6, zoneLo: 1.6, zoneHi: 3.8, zMid: 2.7 };
+/* ---------- defensive positioning from the Honkbal Situaties trainer ----------
+   ../baseballtraining/index.html holds the situations (TRC booklet etc.) and computes where
+   every position goes. We load it hidden and convert its 2D field to our feet. */
+const SITU = { ready: false };
+function loadHidden(src) {
+  const fr = document.createElement('iframe');
+  fr.src = src; fr.setAttribute('aria-hidden', 'true'); fr.tabIndex = -1;
+  fr.style.cssText = 'position:fixed;left:-5000px;top:0;width:1400px;height:1000px;visibility:hidden';
+  document.body.append(fr);
+  return new Promise((res, rej) => { fr.onload = () => res(fr); setTimeout(() => rej(new Error('timeout ' + src)), 10000); });
+}
+async function loadSituations() {
+  const fr = await loadHidden('/baseballtraining/index.html');   // stays loaded: its functions live in that page
+  const api = fr.contentWindow.eval('({SIT, targets})');
+  if (!Array.isArray(api.SIT) || typeof api.targets !== 'function') throw new Error('trainer API not found');
+  SITU.list = api.SIT; SITU.targets = api.targets; SITU.ready = true;
+}
+const TK = 90 / Math.hypot(66, 66);          // trainer units → feet (home [200,385], 1B [266,319])
+const OF_STRETCH = 1.45;                     // our outfield is deeper than the trainer's drawing
+function fromTrainer([x, y]) {
+  const dx = x - 200, dy = y - 385; let u = (dx - dy) * SQ * TK, v = (-dx - dy) * SQ * TK;
+  const r = hyp(u, v); if (r > 120) { const s = (120 + (r - 120) * OF_STRETCH) / r; u *= s; v *= s; }
+  return [u, v];
+}
+function toTrainer([u, v]) {
+  const r = hyp(u, v); if (r > 120) { const s = (120 + (r - 120) / OF_STRETCH) / r; u *= s; v *= s; }
+  return [200 + (u - v) * SQ / TK, 385 - (u + v) * SQ / TK];
+}
+// classify the batted ball like the trainer does and pick the matching situation
+function buildSituation(chaser) {
+  if (!SITU.ready || !chaser) return null;
+  const run = [1, 2, 3].filter(b => G.bases[b - 1]), rk = run.join('');
+  const land = play.landing, la = Math.atan2(ball.vz, hyp(ball.vu, ball.vv)) / D2R;
+  const th = land ? Math.atan2(land[1], land[0]) / D2R : 45, dist = land ? hyp(...land) : 0;
+  const ofZone = th < 30 ? 'RF' : th < 60 ? 'CF' : 'LF';
+  const pick = f => SITU.list.filter(f);
+  let cands, spotW;
+  if (land && dist > 150 && la > 8) {
+    spotW = land;
+    if (dist > 285) { const where = th < 18 ? 'RFline' : th < 45 ? 'RCgap' : th < 72 ? 'LCgap' : 'LFline'; cands = pick(s => s.type === 'xbh' && s.where === where); }
+    else cands = pick(s => s.type === 'fly' && s.ball === ofZone);
+  } else if (la <= 12 && !OF.includes(chaser.pos)) {
+    spotW = [chaser.tu ?? ball.u, chaser.tv ?? ball.v];
+    cands = pick(s => s.type === 'ground' && s.ball === chaser.pos);
+  } else return null;                         // pop-ups & bloopers: plain chase/cover
+  if (!cands.length) return null;
+  const S = cands.find(s => s.run.join('') === rk) || cands.find(s => !s.run.length) || cands[0];
+  return { ...S, xy: toTrainer(spotW) };
+}
+const BASE_OF_ACT = a => a.startsWith('cover1B') ? 1 : a === 'cover2B' ? 2 : (a === 'cover3B' || a === 'stay_near3B') ? 3 : (a === 'protect_home' || a === 'cover_home') ? 0 : -1;
+function applySituation(S, chaser) {
+  let T; try { T = SITU.targets(S); } catch (e) { return false; }
+  for (const f of F) {
+    if (f === chaser || f.pos === 'P') continue;           // the pitcher stays on the mound as a target
+    const act = S.d[f.pos] && S.d[f.pos][0]; if (!act || !T[f.pos]) continue;
+    const b = BASE_OF_ACT(act), p = b >= 0 ? BASE[b] : fromTrainer(T[f.pos]);
+    if (f.pos === 'C' && hyp(p[0], p[1]) > 25) continue;     // in the game the catcher never leaves the plate (no backing up 1st)
+    f.tu = p[0]; f.tv = p[1]; f.act = act; f.react = 0.2;
+    f.role = b >= 0 ? 'cover' + (b || 4) : 'sit';
+  }
+  play.sit = S;
+  return true;
+}
+
+const charKey = f => f.pos === 'P' ? 'P' : f.pos === 'C' ? 'C' : 'F';
+function clipDone(key, a) { const c = SPR.clips[key + '_' + a.clip]; return !c || (!c.loop && a.t >= c.t0 + (c.n - 1) / c.fps); }
+function drawSprite(key, a, team, x, y, flip) {
+  const c = SPR.clips[key + '_' + a.clip] || SPR.clips[key + '_idle']; if (!c) return false;
+  let i = Math.floor((a.t - c.t0) * c.fps + 1e-6);
+  i = c.loop ? ((i % c.n) + c.n) % c.n : clamp(i, 0, c.n - 1);
+  const im = c.frames[team][i]; if (!im) return false;
+  const m = CHAR[key], s = PX() * m.ft / SPK;
+  ctx.save(); ctx.translate(x, y); ctx.scale(flip ? -s : s, s); ctx.drawImage(im, -m.ax, -m.ay); ctx.restore();
+  return true;
+}
+// one-shot animation helpers
+function anim(o, clip, t = 0, speed = 1) { o.anim = { clip, t, speed }; }
+function idleClip(f) {
+  const holds = ball && ball.state === 'held' && ball.holder === f;
+  if (f.pos === 'P') return holds || G.phase === 'card' || G.phase === 'prepitch' ? 'idle' : 'idleNo';
+  return holds ? 'idleBall' : 'idle';
+}
+// start a throwing animation towards `to`; returns the delay until the ball leaves the hand
+function animThrow(f, to) {
+  f.face = projX(to[0], to[1]) < projX(f.u, f.v);
+  if (!SPR.ready) return 0.12;
+  const key = charKey(f), tr = key === 'P' ? 0.62 : 0.94, t0 = key === 'P' ? 0.2 : 0.3, sp = key === 'P' ? 1.4 : 1.9;
+  anim(f, 'throw', t0, sp);
+  return Math.max(0.05, (tr - t0) / sp);
+}
+function updateAnims(dt) {
+  for (const f of F) {
+    if (!f.anim) anim(f, 'idle');
+    const a = f.anim; a.t += dt * a.speed;
+    const key = charKey(f);
+    if (f.moving) { if (a.clip !== 'run') anim(f, 'run', rnd() * 0.5); }
+    else if (a.clip === 'run' || a.clip.startsWith('idle') || clipDone(key, a)) a.clip === idleClip(f) || anim(f, idleClip(f));
+    if (!f.moving && f.anim.clip !== 'throw') {
+      if (G.phase !== 'play') f.face = f.pos === 'C';
+      else if (ball) f.face = projX(ball.u, ball.v) < projX(f.u, f.v);
+    }
+  }
+  if (batter) {
+    if (!batter.anim) anim(batter, 'idle');
+    batter.anim.t += dt * batter.anim.speed;
+    if (batter.anim.clip === 'swing' && clipDone('B', batter.anim)) anim(batter, 'idle');
+  }
+}
+
+const FIGK = 0.15;  // feet per figure unit (chunky arcade proportions)
+
+function drawEntities() {
+  if (!SPR.ready) return drawEntitiesFallback();
+  const list = [], ft = fieldTeam(), bt = batTeam(), k = PX();
+  for (const f of F) list.push({ u: f.u, v: f.v, key: charKey(f), a: f.anim || { clip: 'idle', t: 0 }, team: ft, flip: !!f.face, star: f === G.ctrl });
+  if (G.phase !== 'play' && G.phase !== 'over' && batter && batter.anim && !batter.gone) {
+    if (batter.walk) list.push({ u: batter.walk.u, v: batter.walk.v, key: 'B', a: { clip: 'run', t: G.t }, team: bt, flip: batter.walk.flip });
+    else { const bp = batPos(); list.push({ u: bp[0], v: bp[1], key: 'B', a: batter.anim, team: bt, flip: true, star: !userDefends() && G.phase !== 'card' }); }
+  }
+  for (const w of walkers) list.push({ u: w.u, v: w.v, key: 'B', a: { clip: 'run', t: G.t * 0.9 }, team: w.team, flip: w.flip });
+  const rs = G.phase === 'play' || G.steal || G.phase === 'advance' ? runners : G.bases.map((p, i) => p ? { s: (i + 1) * 90, target: (i + 1) * 90, p } : null).filter(Boolean);
+  for (const r of rs) {
+    const rp = runnerPos(r), mv = r.s !== r.target;
+    const nxt = runnerPos({ s: r.s + (r.target >= r.s ? 2 : -2) });
+    const flip = mv ? projX(...nxt) < projX(...rp) : true;
+    const off = mv ? [0, 0] : [3, -3];
+    list.push({ u: rp[0] + off[0], v: rp[1] + off[1], key: 'B', a: mv ? { clip: 'run', t: G.t + r.s * 0.01 } : { clip: 'stand', t: 0 }, team: bt, flip });
+  }
+  if (ball && ball.state !== 'held' && !(ball.state === 'gone' && ball.z <= 0)) list.push({ u: ball.u, v: ball.v, ball: true });
+  list.sort((a, b) => projY(a.u, a.v) - projY(b.u, b.v));
+  for (const e of list) {
+    const s = scr(e.u, e.v);
+    if (e.ball) { drawBall(); continue; }
+    ctx.fillStyle = 'rgba(20,28,12,.32)'; ctx.beginPath(); ctx.ellipse(s[0], s[1], 3.2 * k, 1.1 * k, 0, 0, 7); ctx.fill();
+    if (e.star) drawStar(s[0], s[1], Math.max(14, 4.5 * k));
+    drawSprite(e.key, e.a, e.team, s[0], s[1], e.flip);
+  }
+}
+function drawEntitiesFallback() {
+  const k = PX() * FIGK, list = [];
+  const ft = fieldTeam(), bt = batTeam();
+  for (const f of F) {
+    let pose = 'stand';
+    if (f.pos === 'C') pose = G.phase === 'play' && f.moving ? 'run' : 'catch';
+    else if (f.moving) pose = 'run';
+    if (f.pos === 'P' && (G.phase === 'prepitch')) pose = 'pitch';
+    const facing = f.moving ? f.flip : (ball && scr(ball.u, ball.v)[0] < scr(f.u, f.v)[0]);
+    list.push({ u: f.u, v: f.v, draw: (x, y) => drawFig(ctx, x, y, k, { team: ft, pose, flip: facing && f.pos !== 'C', skin: f.skin, stache: f.stache, hasBall: f.pos === 'P' && G.phase === 'prepitch' }), star: f === G.ctrl });
+    f.moving = false;
+  }
+  for (const w of walkers) list.push({ u: w.u, v: w.v, draw: (x, y) => drawFig(ctx, x, y, k, { team: w.team, pose: 'run', flip: w.flip, skin: w.p.skin, stache: w.p.stache }) });
+  if (G.phase !== 'play' && G.phase !== 'over' && batter && !batter.gone) {
+    const swinging = batter.swingT && G.t - batter.swingT < 0.35;
+    const bp = batter.walk ? [batter.walk.u, batter.walk.v] : batPos();
+    list.push({ u: bp[0], v: bp[1], draw: (x, y) => drawFig(ctx, x, y, k, { team: bt, pose: swinging ? 'swing' : 'bat', skin: batter.skin, stache: batter.stache }), star: !userDefends() });
+  }
+  // runners: during a play, or standing on base between plays
+  const rs = G.phase === 'play' || G.steal || G.phase === 'advance' ? runners : G.bases.map((p, i) => p ? { s: (i + 1) * 90, target: (i + 1) * 90, p } : null).filter(Boolean);
+  for (const r of rs) {
+    const rp = runnerPos(r), mv = r.s !== r.target;
+    const nxt = runnerPos({ s: r.s + (r.target >= r.s ? 2 : -2) });
+    const flip = scr(nxt[0], nxt[1])[0] < scr(rp[0], rp[1])[0];
+    const off = mv ? [0, 0] : [-2, 3];
+    list.push({ u: rp[0] + off[0], v: rp[1] + off[1], draw: (x, y) => drawFig(ctx, x, y, k, { team: bt, pose: mv ? 'run' : 'stand', flip, skin: r.p.skin, stache: r.p.stache }) });
+  }
+  if (ball && ball.state !== 'held' && !(ball.state === 'gone' && ball.z <= 0)) list.push({ u: ball.u, v: ball.v, ball: true });
+  list.sort((a, b) => projY(a.u, a.v) - projY(b.u, b.v));
+  for (const e of list) {
+    const s = scr(e.u, e.v);
+    if (e.ball) { drawBall(); continue; }
+    if (e.star) drawStar(s[0], s[1], Math.max(14, 30 * k));
+    e.draw(s[0], s[1]);
+  }
+}
+function drawBall() {
+  const k = PX();
+  // trail
+  if (ball.trail.length > 1) {
+    for (let i = 1; i < ball.trail.length; i++) {
+      const a = scr(...ball.trail[i - 1]), b = scr(...ball.trail[i]);
+      ctx.strokeStyle = `rgba(243,233,210,${i / ball.trail.length * 0.55})`; ctx.lineWidth = Math.max(1.5, 0.8 * k * i / ball.trail.length); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+    }
+  }
+  const sh = scr(ball.u, ball.v, 0), bs = scr(ball.u, ball.v, ball.z), r = Math.max(2.4, 0.55 * k);
+  ctx.fillStyle = 'rgba(20,28,12,.35)'; ctx.beginPath(); ctx.ellipse(sh[0], sh[1], r * 1.2, r * 0.5, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = '#FFFDF5'; ctx.beginPath(); ctx.arc(bs[0], bs[1], r, 0, 7); ctx.fill();
+  ctx.strokeStyle = C.coral; ctx.lineWidth = Math.max(0.8, r * 0.25); ctx.beginPath(); ctx.arc(bs[0] - r * 0.6, bs[1], r * 0.7, -0.9, 0.9); ctx.stroke();
+}
+function drawOverlays() {
+  const k = PX();
+  // strike zone while pitching
+  if (G.phase === 'pitch' || G.phase === 'prepitch' || G.phase === 'windup' || G.phase === 'toCatcher') {
+    const zl = PITCH_GEO.zoneLo, zh = PITCH_GEO.zoneHi;
+    ctx.beginPath(); const pts = [[-1.05, zl], [1.05, zl], [1.05, zh], [-1.05, zh]].map(([l, z]) => scr(l * SQ, -l * SQ, z));
+    pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath();
+    ctx.fillStyle = 'rgba(243,233,210,.10)'; ctx.fill(); ctx.strokeStyle = 'rgba(243,233,210,.55)'; ctx.lineWidth = Math.max(1, 0.2 * k); ctx.stroke();
+  }
+  if (!userDefends() && batter && (['prepitch', 'windup', 'pitch', 'toCatcher'].includes(G.phase) || (G.swingRes && G.t - G.swingRes.t < 1.4))) drawSwingMeter(k);
+  if (G.hitFx && G.t - G.hitFx.t < 0.45) {
+    const e = G.hitFx, f = (G.t - e.t) / 0.45, c = scr(e.at[0], e.at[1], PITCH_GEO.zMid), R = (6 + 26 * e.q) * Math.max(1, k / 3) * (0.4 + f);
+    ctx.save(); ctx.globalAlpha = 1 - f; ctx.strokeStyle = C.cream; ctx.lineCap = 'round';
+    ctx.lineWidth = Math.max(2, (2 + 4 * e.q) * (1 - f));
+    for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2 + 0.3; ctx.beginPath(); ctx.moveTo(c[0] + Math.cos(a) * R * 0.45, c[1] + Math.sin(a) * R * 0.45); ctx.lineTo(c[0] + Math.cos(a) * R, c[1] + Math.sin(a) * R); ctx.stroke(); }
+    ctx.fillStyle = e.q > 0.85 ? C.coral : C.cream; ctx.beginPath(); ctx.arc(c[0], c[1], R * 0.32 * (1 - f), 0, 7); ctx.fill();
+    ctx.restore();
+  }
+  // landing ring
+  if (G.phase === 'play' && ball && ball.state === 'batted' && !ball.bounced && play.landing) {
+    const [lu, lv] = play.landing, pul = 0.6 + 0.4 * Math.sin(G.t * 10);
+    ctx.fillStyle = `rgba(243,233,210,${pul})`;
+    for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2 + G.t * 2, s = scr(lu + Math.cos(a) * 6, lv + Math.sin(a) * 6); ctx.beginPath(); ctx.arc(s[0], s[1], Math.max(1.5, 0.5 * k), 0, 7); ctx.fill(); }
+  }
+  // throw aim: dashed arrow from the ball carrier to the snapped target
+  if (G.phase === 'play' && userDefends() && ball && ball.state === 'held' && ball.holder === G.ctrl && !ball.pend && G.aim && G.aim.holder === ball.holder) {
+    const h = ball.holder, q = aimPoint(G.aim.key), a = scr(h.u, h.v), b = scr(q[0], q[1]);
+    const vx = b[0] - a[0], vy = b[1] - a[1], d = hyp(vx, vy) || 1, ux = vx / d, uy = vy / d;
+    const r = Math.max(12, 3.2 * k), hs = Math.max(12, 3 * k), pul = 1 + 0.12 * Math.sin(G.t * 8);
+    const sx = a[0] + ux * r, sy = a[1] + uy * r, ex = b[0] - ux * (r * 1.1 + hs), ey = b[1] - uy * (r * 1.1 + hs);
+    ctx.save();
+    ctx.strokeStyle = C.coral; ctx.fillStyle = C.coral; ctx.lineCap = 'round';
+    if (d > r * 2.5) {
+      ctx.lineWidth = Math.max(3, 0.9 * k); ctx.setLineDash([Math.max(8, 2.4 * k), Math.max(6, 1.6 * k)]); ctx.lineDashOffset = -G.t * 40;
+      ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(ex, ey); ctx.stroke(); ctx.setLineDash([]);
+      const tx = ex + ux * hs, ty = ey + uy * hs;
+      ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(ex - uy * hs * 0.6, ey + ux * hs * 0.6); ctx.lineTo(ex + uy * hs * 0.6, ey - ux * hs * 0.6); ctx.closePath(); ctx.fill();
+    }
+    ctx.lineWidth = Math.max(2.5, 0.7 * k); ctx.beginPath(); ctx.ellipse(b[0], b[1], r * pul, r * 0.5 * pul, 0, 0, 7); ctx.stroke();
+    ctx.restore();
+    ctx.font = `800 ${Math.round(13 * Math.max(0.8, S))}px Rubik, sans-serif`;
+    const t = AIM_NAME[G.aim.key], w = ctx.measureText(t).width;
+    ctx.lineWidth = 4; ctx.strokeStyle = C.ink; ctx.strokeText(t, b[0] - w / 2, b[1] - r - 6); ctx.fillStyle = C.cream; ctx.fillText(t, b[0] - w / 2, b[1] - r - 6);
+  }
+  // labels
+  ctx.font =`800 ${Math.round(13 * Math.max(0.8, S))}px Rubik, sans-serif`; ctx.textAlign = 'left';
+  const label = (txt, s) => { ctx.lineWidth = 4; ctx.strokeStyle = C.ink; ctx.strokeText(txt, s[0], s[1]); ctx.fillStyle = C.cream; ctx.fillText(txt, s[0], s[1]); };
+  if (G.phase === 'prepitch' && userDefends()) { const p = fld('P'), s = scr(p.u, p.v, 17); label('SPACE: PITCH BALL', [s[0] - 60, s[1] - 18]); label('THEN STEER IT MID-AIR!', [s[0] - 60, s[1]]); }
+  if (G.phase === 'pitch' && pitch) { const s = scr(ball.u, ball.v, ball.z + 4); ctx.font = `400 ${Math.round(18 * Math.max(0.8, S))}px 'Alfa Slab One', serif`; label(Math.round(pitch.mph) + ' MPH', [s[0] + 10, s[1] - 6]); }
+  if (!userDefends() && (G.phase === 'play' || G.steal) && !(play && play.hr)) {
+    const mv = runners.find(r => !r.trot && !r.forced && r.s !== r.target && r.s > 0), st = runners.find(r => r.s === r.target && r.s > 0 && r.s < 360);
+    const back = runners.find(r => r.tagUp && r.forced && r.target < r.s), r = mv || st;
+    if (back) { const rp = runnerPos(back), s = scr(rp[0], rp[1], 16); label(back.tagGo ? 'TAGGING UP · SPACE: STAY' : 'SPACE: TAG UP!', [s[0] - 30, s[1]]); }
+    else if (r) { const rp = runnerPos(r), s = scr(rp[0], rp[1], 16); label(mv ? (r.target > r.s ? 'SPACE: GO BACK!' : 'SPACE: RUN!') : 'SPACE: RUN!', [s[0] - 30, s[1]]); }
+  }
+  if (!userDefends() && (G.phase === 'windup' || canSteal())) { const b = leadStealer(); if (b !== null) { const bp = BASE[b + 1], s = scr(bp[0], bp[1], 16); label('SPACE: STEAL!', [s[0] - 34, s[1]]); } }
+}
+
+// where your bat meets the ball (a strip on the dirt) and a timing meter below home plate
+function drawSwingMeter(k) {
+  const live = G.phase === 'pitch' && pitch && !pitch.user;
+  if (['prepitch', 'windup', 'pitch', 'toCatcher'].includes(G.phase)) {
+    const a = batter.ba, c = reachC(), lNow = ball ? (ball.u - ball.v) / Math.SQRT2 : 0;
+    const on = live && Math.abs(lNow - c) <= REACH;
+    pathW([local(a - 0.5, c - REACH), local(a + 0.5, c - REACH), local(a + 0.5, c + REACH), local(a - 0.5, c + REACH)]);
+    ctx.fillStyle = on ? 'rgba(242,99,62,.55)' : 'rgba(243,233,210,.22)'; ctx.fill();
+    ctx.strokeStyle = on ? C.coral : 'rgba(243,233,210,.6)'; ctx.lineWidth = Math.max(1, 0.25 * k); ctx.stroke();
+  }
+  const pl = scr(0, 0), w = clamp(46 * k, 150, 260), h = Math.max(10, 2.6 * k), x0 = pl[0] - w / 2, y0 = pl[1] + Math.max(34, 9 * k);
+  const W8 = SWING_W;
+  ctx.save();
+  ctx.fillStyle = 'rgba(21,25,28,.55)'; ctx.beginPath(); ctx.roundRect(x0 - 8, y0 - h - 14, w + 16, h * 2 + 22, 10); ctx.fill();
+  ctx.fillStyle = '#E2D3B4'; ctx.beginPath(); ctx.roundRect(x0, y0, w, h, h / 2); ctx.fill();
+  const ok = W8 / (2 * METER_T), pf = PERFECT_W / (2 * METER_T);
+  ctx.fillStyle = '#687A2F'; ctx.fillRect(x0 + w * (0.5 - ok), y0, w * ok * 2, h);
+  ctx.fillStyle = C.coral; ctx.fillRect(x0 + w * (0.5 - pf), y0, w * pf * 2, h);
+  ctx.font = `800 ${Math.round(clamp(h * 0.95, 10, 13))}px Rubik, sans-serif`; ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = C.cream; ctx.textAlign = 'left'; ctx.fillText('EARLY', x0, y0 - 5); ctx.textAlign = 'right'; ctx.fillText('LATE', x0 + w, y0 - 5);
+  let frac = null;
+  if (G.swingRes) frac = G.swingRes.frac;
+  else if (live) { const tt = (D0 - batter.ba - pitch.a) / (pitch.mph * GAME_PITCH); if (tt < 2 * METER_T) frac = clamp(0.5 - tt / (2 * METER_T), 0, 1); }
+  if (frac !== null) { ctx.fillStyle = C.ink; ctx.fillRect(x0 + w * frac - 2.5, y0 - 3, 5, h + 6); }
+  if (G.swingRes) {
+    ctx.textAlign = 'center'; ctx.font = `400 ${Math.round(clamp(h * 1.5, 15, 20))}px 'Alfa Slab One', serif`;
+    const t = G.swingRes.text + (G.swingRes.exit ? ' · ' + G.swingRes.exit + ' MPH' : ''), ty = y0 + h + 24;
+    ctx.lineWidth = 4; ctx.strokeStyle = C.ink; ctx.strokeText(t, pl[0], ty); ctx.fillStyle = G.swingRes.good ? C.cream : '#E2D3B4'; ctx.fillText(t, pl[0], ty);
+  }
+  ctx.restore(); ctx.textAlign = 'left';
+}
+
+/* ---------- camera ---------- */
+function updateCamera(dt) {
+  let tx = INFIELD.x, ty = INFIELD.y, tz = INFIELD.zoom;
+  if (G.phase === 'play' && ball) {
+    let bu = ball.u, bv = ball.v; const d0 = hyp(bu, bv), lim = fr(clamp(Math.atan2(bv, bu), 0, Math.PI / 2)) + 30;
+    if (d0 > lim) { bu *= lim / d0; bv *= lim / d0; }       // don't chase the ball into the stands
+    // frame the ball together with where it will land and the fielder going for it
+    const pts = [[projX(bu, bv), projY(bu, bv, Math.min(ball.z, 60) * 0.35)]];
+    if (play && play.landing && ball.state === 'batted' && !ball.bounced) pts.push([projX(...play.landing), projY(...play.landing)]);
+    if (G.ctrl && userDefends()) pts.push([projX(G.ctrl.u, G.ctrl.v), projY(G.ctrl.u, G.ctrl.v)]);
+    const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+    const fx = (Math.min(...xs) + Math.max(...xs)) / 2, fy = (Math.min(...ys) + Math.max(...ys)) / 2;
+    const spanX = Math.max(...xs) - Math.min(...xs), spanY = Math.max(...ys) - Math.min(...ys);
+    const d = Math.max(hyp(bu, bv), play && play.landing && !ball.bounced ? hyp(...play.landing) : 0);
+    const w = clamp((d - 30) / 110, 0, 1);
+    tx = lerp(INFIELD.x, fx, w); ty = lerp(INFIELD.y, fy, w);
+    const fit = Math.min(1280 / (spanX + 220), 720 / (spanY + 160));
+    tz = clamp(Math.min(INFIELD.zoom - Math.max(0, d - 60) / 300 * 2.0, fit), 1.6, INFIELD.zoom);
+  }
+  const zf = Math.min(W / 1280, H / 720) > 0 ? 1 : 1;
+  const a = 1 - Math.exp(-dt * 3.2), b = 1 - Math.exp(-dt * 2.2);
+  cam.x += (tx - cam.x) * a; cam.y += (ty - cam.y) * a; cam.zoom += (tz * zf - cam.zoom) * b;
+}
+
+/* ---------- main loop ---------- */
+let last = performance.now();
+function frame(now) {
+  let dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (G.paused || G.phase === 'menu' || G.phase === 'over') dt = 0;
+  if (G.hitStop > 0 && dt > 0) { G.hitStop -= dt; dt = 0; }
+  shake.amp *= 0.86; shake.x = (rnd() * 2 - 1) * shake.amp * S; shake.y = (rnd() * 2 - 1) * shake.amp * S;
+  if (dt > 0) update(dt);
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  drawField(); drawEntities(); drawOverlays();
+  updateScore(); updateHint();
+  pressed.length = 0;
+  requestAnimationFrame(frame);
+}
+function update(dt) {
+  G.t += dt;
+  for (const t of G.timers.slice()) { t.t -= dt; if (t.t <= 0) { G.timers.splice(G.timers.indexOf(t), 1); t.fn(); } }
+  tickCallouts(dt);
+  const sp = pressed.includes('Space');
+  for (const f of F) f.moving = false;
+  switch (G.phase) {
+    case 'card': cardT -= dt; $('cCount').textContent = cardT > 0.4 ? `(${Math.ceil(cardT - 0.4)}) · SPACE TO START` : 'PLAY BALL!';
+      if (sp) batter.walk = null;
+      if ((cardT <= 0 && !batter.walk) || sp) toPrepitch(); break;
+    case 'advance': updateRunners(dt);
+      if (!runners.some(r => r.s !== r.target)) { G.bases = basesFromRunners(); runners = []; G.phase = 'between'; later(0.5, afterAtBat); }
+      break;
+    case 'prepitch':
+      if (userDefends()) { if (sp) startWindup(true); }
+      else { G.aiPitchT -= dt; if (G.aiPitchT <= 0) startWindup(false); }
+      break;
+    case 'windup': if (G.t - G.windStart >= G.windT) startPitch(G.windUser); break;
+    case 'pitch': updatePitch(dt); break;
+    case 'toCatcher': updateToCatcher(dt); break;
+    case 'returning': if (ball && ball.state === 'thrown') {
+      const p = fld('P'); if (ball.dur * (1 - ball.f) <= 0.45 && p.anim && p.anim.clip !== 'catch') anim(p, 'catch');
+      ball.f += dt / ball.dur; const f = Math.min(1, ball.f); ball.u = lerp(ball.fu, ball.tu, f); ball.v = lerp(ball.fv, ball.tv, f); ball.z = 5 + Math.sin(Math.PI * f) * 3; pushTrail(); if (ball.f >= 1) ball.onArrive(); } break;
+    case 'play': updatePlay(dt); break;
+  }
+  if (['prepitch', 'windup', 'pitch', 'toCatcher', 'between', 'returning'].includes(G.phase)) updateBatter(dt);
+  updateWalkers(dt);
+  updateAnims(dt);
+  updateCamera(dt);
+}
+/* ---------- menus ---------- */
+function togglePause() { if (G.phase === 'menu' || G.phase === 'over') return; G.paused = !G.paused; $('paused').hidden = !G.paused; }
+$('playBtn').onclick = () => newGame();
+$('againBtn').onclick = () => newGame();
+$('pauseBtn').onclick = togglePause;
+$('resumeBtn').onclick = togglePause;
+$('quitBtn').onclick = () => { G.paused = false; $('paused').hidden = true; G.phase = 'menu'; $('card').hidden = true; $('menu').hidden = false; };
+addEventListener('keydown', e => {
+  if (e.code === 'KeyP' || e.code === 'Escape') togglePause();
+  if (e.code === 'Space' && !$('playBtn').disabled && (G.phase === 'menu' && !$('menu').hidden || G.phase === 'over')) { e.preventDefault(); newGame(); }
+});
+G.lineups = makeLineups(); setupFielders(); resetFielders();
+$('playBtn').disabled = true; $('playBtn').textContent = 'LOADING PLAYERS…';
+Promise.allSettled([
+  bakeSprites().catch(e => { SPR.failed = true; console.warn('Character sprites unavailable, using placeholders:', e); }),
+  loadSituations().catch(e => console.warn('Situations trainer unavailable, using simple coverage:', e))
+]).then(() => { $('playBtn').disabled = false; $('playBtn').textContent = 'PLAY BALL'; });
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
