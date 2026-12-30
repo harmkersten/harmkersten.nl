@@ -135,6 +135,17 @@ table.dt{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;f
 .verder{background:var(--vlak);border-radius:var(--rk);padding:14px 14px 14px 22px;display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 auto 20px}.verder button{border-radius:999px}
 .knoppen{display:flex;gap:10px;flex-wrap:wrap;margin:28px 0}.knoppen button{border-radius:999px;padding-inline:22px}
 summary{padding:14px 6px;cursor:pointer;font-weight:500}
+/* logboek en grafiek */
+.onderdelen{margin:0}.logkop{display:grid;gap:16px;margin:12px 0 22px}.logkop h2{font-size:34px;margin:0}
+.filters{display:grid;grid-template-columns:none;grid-auto-columns:minmax(0,1fr);grid-auto-flow:column;gap:12px;margin-bottom:20px}.filters select{padding-left:18px;text-overflow:ellipsis}
+.cijfers{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0 0 12px}.cijfers div{background:var(--vlak);border-radius:20px;padding:14px 8px;text-align:center}
+.cijfers dt{color:var(--zacht);font-size:14px}.cijfers dd{margin:2px 0 0;font:700 25px/1.1 var(--smal)}
+.grafiek{margin:0;background:var(--vlak);border-radius:var(--rk);padding:18px 12px 10px}.grafiek figcaption{padding:0 8px 6px;font-weight:600}
+.vlak{position:relative}.vlak svg{display:block;width:100%;height:auto;touch-action:pan-y;border-radius:12px;cursor:crosshair}
+.ras{stroke:var(--vlak2)}.as{fill:var(--zacht);font:14px var(--gewoon)}.wl{fill:var(--tekst);font:600 16px var(--gewoon);paint-order:stroke;stroke:var(--vlak);stroke-width:5px;stroke-linejoin:round}
+.lijn{fill:none;stroke:var(--geel);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}.punt{fill:var(--geel);stroke:var(--vlak);stroke-width:2}
+.kruis{stroke:var(--zacht)}.gekozen{fill:var(--geel);stroke:var(--wit);stroke-width:2}
+.tip{position:absolute;pointer-events:none;background:var(--wit);color:var(--zwart);border-radius:14px;padding:8px 14px;font-size:14px;line-height:1.35;max-width:200px}.tip strong{display:block;font:700 22px/1.1 var(--smal)}.tip span{display:block}
 /* killer, halve it en rondje klok */
 .opdracht{background:var(--vlak);border-radius:18px;padding:12px 18px;margin:0 0 var(--gat);max-width:none;line-height:1.35}.opdracht b{color:var(--geel)}
 .killers{display:grid;gap:6px}
@@ -166,6 +177,7 @@ summary{padding:14px 6px;cursor:pointer;font-weight:500}
 @media(max-width:400px){.tel{margin-inline:8px}.tel span{gap:8px}.tel b{min-width:24px;margin-left:4px}.duo>div{padding:0 6px}}
 @media(max-width:380px){.strook .gr{width:90px}.strook .kl{width:42px}nav button{font-size:14px;padding-inline:3px}.kaart{padding-inline:16px}}
 @media(min-width:860px){
+ .onderdelen{grid-template-columns:1fr 1fr}.logkop{grid-template-columns:1fr 280px;align-items:center}.filters{grid-template-columns:repeat(2,minmax(0,320px))}.grafiek{padding:26px}
  #app{padding-inline:32px}.top{grid-template-columns:1fr auto;align-items:center;padding:36px 0 44px}.top h1{font-size:60px}nav button{padding-inline:22px;font-size:16px}
  .kaart{padding:40px}.speel{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:40px}.speel h2:first-child{margin-top:0}
  .strook .nm{font-size:27px}.strook .gr{width:130px}.lijst.smalvorm,.smalvorm{max-width:640px}.duo .naam{font-size:22px}}
@@ -392,12 +404,13 @@ function teken(){
   else if(inSpel)x=a.type==='wedstrijd'?({cricket:cricketScherm,killer:killerScherm,halve:halveScherm,klok:klokScherm}[a.spel]||wedstrijdScherm)(a):trainScherm(a);
   else{
     if(tab==='spel')tab='wedstrijd';
-    x=`<header class="top"><h1>Darts</h1><nav aria-label="Onderdelen">${[['wedstrijd','Wedstrijd'],['training','Training'],['historie','Historie'],['stats','Statistieken']].map(([k,l])=>`<button data-a="tab" data-w="${k}" ${tab===k?'aria-current="page"':''}>${l}</button>`).join('')}</nav></header>`;
+    x=`<header class="top"><h1>Darts</h1><nav aria-label="Onderdelen">${[['wedstrijd','Wedstrijd'],['training','Training'],['historie','Logboek'],['stats','Statistieken']].map(([k,l])=>`<button data-a="tab" data-w="${k}" ${tab===k?'aria-current="page"':''}>${l}</button>`).join('')}</nav></header>`;
     if(a)x+=`<div class="verder smalvorm"><span>${a.type==='wedstrijd'?h(a.spelers.join(' – ')):TRAINING[a.soort].naam} is nog bezig</span><button class="hoofd" data-a="verder">Verder</button></div>`;
     x+={wedstrijd:opzetScherm,training:trainKeuze,historie:historieScherm,stats:statsScherm}[tab]();
   }
   if(opslagFout)x=`<p class="melding" role="alert">Opslaan lukt niet in deze browser. Gebruik geen privévenster en maak ruimte vrij, anders ben je deze gegevens kwijt.</p>`+x;
   app.innerHTML=x;
+  koppelGrafiek();
 }
 function opzetScherm(){
   const o=opzet;
@@ -528,7 +541,7 @@ function boek(e){
   m.beurten.push(o);vraag=null;invoer='';melding='';
   if(speel(m).winnaar!==null)afronden();else{bewaar();teken()}
 }
-function afronden(){const a=db.actief;a.eind=Date.now();db.historie.unshift(a);db.actief=null;netKlaar=detail=a.id;tab='historie';bewaar();teken();scrollTo(0,0)}
+function afronden(){const a=db.actief;a.eind=Date.now();db.historie.unshift(a);db.actief=null;netKlaar=detail=a.id;tab='historie';logboek=onderdeelVan(a);maat=0;bewaar();teken();scrollTo(0,0)}
 function trainKeuze(){
   return `<ul class="lijst smalvorm">${Object.entries(TRAINING).map(([k,t])=>{const b=besteVan(k);return `<li><button data-a="train" data-w="${k}"><span><b>${t.naam}</b><small>${t.uitleg}</small></span>${b?`<span class="uitslag">${b}</span>`:''}</button></li>`}).join('')}</ul>
   <p class="zacht">Het getal rechts is je beste resultaat.</p>${vrijOpen?vrijForm():''}`;
@@ -550,13 +563,97 @@ function trainScherm(t){
     x=`<div class="doel"><p>Gooi op</p><div class="groot">${doelNaam(r.i)}</div><p>${t.beurten.length} pijlen gegooid, ${r.d}× dubbel, ${r.t}× triple</p></div><div class="raak t"><button data-a="hit" data-w="0">Mis</button>${r.i===20?'<button class="goed" data-a="hit" data-w="1">Raak<small>25 of 50</small></button>':[[1,'Enkel'],[2,'Dubbel'],[3,'Triple']].map(([n,l])=>`<button class="goed" data-a="hit" data-w="${n}">${l}<small>naar ${naar(n)}</small></button>`).join('')}</div>`}
   return `<div class="balk"><button class="stil" data-a="uitspel">‹ Menu</button><strong>${T.naam}</strong><button class="stil" data-a="stop">${wisZeker?'Zeker weten?':'Stoppen'}</button></div><div class="smalvorm" style="margin:auto">${x}${t.soort==='score'?'':`<div class="knoppen"><button data-a="terug" ${t.beurten.length?'':'disabled'}>Vorige terug</button></div>`}</div>`;
 }
+// Het logboek is opgedeeld in onderdelen. Meetwaarden: [naam, functie(item) -> getal of null, opmaak, lager is beter].
+const kom=(n,d=1)=>v=>v.toFixed(d).replace('.',',')+n;
+const inPot=f=>x=>{const i=x.spelers.indexOf(statSpeler);if(i<0)return null;const S=speel(x);return f(S.st[i],S,i,x)};
+const deel=(a,b,k=100)=>b?a/b*k:null;
+const raakPct=['Raak',inPot(t=>deel(t.raak,t.pijlen)),kom('%',0)];
+const totBull=['Pijlen tot bull (alleen gewonnen)',inPot((t,S,i)=>S.winnaar===i?t.pijlen:null),kom(' pijlen',0),true];
+const wed=(id,naam,test,maten)=>({id,naam,wedstrijd:true,test:x=>x.type==='wedstrijd'&&test(x),maten});
+const ONDERDELEN=[
+  wed('x01','301 / 501 / 701',isX01,[['Gemiddelde',inPot(t=>deel(t.punten,t.pijlen,3)),kom('',2)],['Eerste 9 pijlen',inPot(t=>deel(t.f9p,t.f9d,3)),kom('',2)],['Checkoutpercentage',inPot((t,S,i,x)=>x.dubbel&&x.vraagDubbel?deel(t.dubbelR,t.dubbelP):null),kom('%',0)],['Hoogste uitgooi',inPot(t=>t.hoogUit||null),kom('',0)]]),
+  wed('cricket','Cricket',isCricket,[['Merken per beurt',inPot(t=>deel(t.merken,t.pijlen,3)),kom('',2)],['Meeste merken in een beurt',inPot(t=>t.besteBeurt),kom('',0)]]),
+  wed('killer','Killer',x=>x.spel==='killer',[raakPct,['Levens afgepakt',inPot(t=>t.afgepakt),kom('',0)]]),
+  wed('halve','Halve it',x=>x.spel==='halve',[['Eindscore',inPot((t,S,i)=>S.punten[i]),kom(' punten',0)],raakPct]),
+  wed('klok','Rondje klok',x=>x.spel==='klok'&&!x.sprongen,[raakPct,totBull]),
+  wed('klokS','Rondje klok met sprongen',x=>x.spel==='klok'&&!!x.sprongen,[raakPct,totBull]),
+  ...Object.keys(TRAINING).map(k=>({id:'t-'+k,naam:TRAINING[k].naam,test:x=>x.type==='training'&&x.soort===k,
+    maten:[[{score:'Gemiddelde',dubbel:'Raak',bob:'Punten',klok:'Pijlen',klokplus:'Pijlen',vrij:'Minuten'}[k],x=>x.beurten.length||k==='vrij'?train(x).waarde:null,{score:kom('',1),dubbel:kom('%',0),bob:kom(' punten',0),vrij:kom(' min',0)}[k]||kom(' pijlen',0),TRAINING[k].hoger===false]]}))];
+const onderdeelVan=x=>ONDERDELEN.find(o=>o.test(x)).id;
+let logboek=null,weergave='lijst',maat=0,logDubbel=0,grafiek=null;
+const dubbelNaam=d=>d===21?'Bull':'D'+d;
 function historieScherm(){
+  if(logboek)return logboekScherm(ONDERDELEN.find(o=>o.id===logboek));
+  const kaarten=w=>{const l=ONDERDELEN.filter(o=>!!o.wedstrijd===w).map(o=>({o,l:db.historie.filter(o.test)})).filter(q=>q.l.length);
+    return l.length?`<h2>${w?'Wedstrijden':'Trainingen'}</h2><ul class="lijst onderdelen">${l.map(({o,l})=>`<li><button data-a="logboek" data-w="${o.id}"><span><b>${o.naam}</b><small>Laatste op ${datum(l[0].datum)}</small></span><span class="uitslag">${l.length}×</span></button></li>`).join('')}</ul>`:''};
   const l=db.historie;
-  return (l.length?`<ul class="lijst">${l.map(x=>{
-    if(x.type==='wedstrijd'){const S=speel(x);return `<li><button data-a="detail" data-w="${x.id}"><span><b>${h(x.spelers.join(' – '))}</b><small>${datum(x.datum)} · ${spelNaam(x)}</small></span><span class="uitslag">${h(uitslag(x,S))}</span></button></li>`}
-    return `<li><button data-a="detail" data-w="${x.id}"><span><b>${TRAINING[x.soort].naam}${x.soort==='dubbel'?' '+(x.doel===21?'bull':'D'+x.doel):''}</b><small>${datum(x.datum)}${x.notitie?' · '+h(x.notitie):''}</small></span><span class="uitslag">${train(x).tekst}</span></button></li>`}).join('')}</ul>`
-    :'<p>Hier komen je gespeelde wedstrijden en trainingen te staan.</p>')+
+  return (l.length?kaarten(true)+kaarten(false):'<p>Hier komt per spel en per training een eigen logboek, zodra je iets hebt gespeeld.</p>')+
   `<h2>Back-up</h2><p class="zacht">Alles staat alleen in deze browser op dit apparaat. Met een back-up zet je het over naar een ander apparaat.</p><p class="melding" role="status">${h(melding)}</p><div class="knoppen"><button data-a="export" ${l.length?'':'disabled'}>Back-up downloaden</button><button data-a="import">Back-up inlezen</button></div>`;
+}
+function logItem(x){
+  if(x.type==='wedstrijd'){const S=speel(x),k=isX01(x)?' · '+x.start:isCricket(x)?' · '+TELLING[x.telling][0]:'';
+    return `<li><button data-a="detail" data-w="${x.id}"><span><b>${h(x.spelers.join(' – '))}</b><small>${datum(x.datum)}${k}</small></span><span class="uitslag">${h(uitslag(x,S))}</span></button></li>`}
+  return `<li><button data-a="detail" data-w="${x.id}"><span><b>${datum(x.datum)}</b>${x.soort==='dubbel'?`<small>Op ${dubbelNaam(x.doel).replace('Bull','bull')}</small>`:x.notitie?`<small>${h(x.notitie)}</small>`:''}</span><span class="uitslag">${train(x).tekst}</span></button></li>`;
+}
+function logboekScherm(o){
+  let l=db.historie.filter(o.test),filters='';
+  if(o.id==='t-dubbel'){const d=[...new Set(l.map(x=>x.doel))].sort((a,b)=>a-b);if(!d.includes(logDubbel))logDubbel=0;
+    if(d.length>1)filters+=`<label class="veld"><span>Dubbel</span><select data-veld="logdubbel"><option value="0">Alle dubbels</option>${d.map(v=>`<option value="${v}" ${v===logDubbel?'selected':''}>${dubbelNaam(v)}</option>`).join('')}</select></label>`;
+    if(logDubbel)l=l.filter(x=>x.doel===logDubbel)}
+  let inhoud='';
+  if(!l.length)inhoud='<p>Dit logboek is nog leeg.</p>';
+  else if(weergave==='grafiek'){
+    if(o.wedstrijd){const namen=[...new Set(l.flatMap(x=>x.spelers))];
+      if(!namen.includes(statSpeler))statSpeler=namen.includes(db.namen[0])?db.namen[0]:namen[0];
+      filters+=`<label class="veld"><span>Speler</span><select data-veld="statspeler">${namen.map(n=>`<option ${n===statSpeler?'selected':''}>${h(n)}</option>`).join('')}</select></label>`}
+    if(!o.maten[maat])maat=0;
+    if(o.maten.length>1)filters+=`<label class="veld"><span>Meetwaarde</span><select data-veld="maat">${o.maten.map((q,i)=>`<option value="${i}" ${i===maat?'selected':''}>${q[0]}</option>`).join('')}</select></label>`;
+    inhoud=grafiekBlok(l,o.maten[maat],o);
+  }else inhoud=`<ul class="lijst">${l.map(logItem).join('')}</ul>`;
+  return `<button class="stil" data-a="tab" data-w="historie">‹ Alle logboeken</button><div class="logkop"><h2>${o.naam}</h2>${knopRij('weergave',[['lijst','Lijst'],['grafiek','Grafiek']],weergave)}</div>${filters?`<div class="filters">${filters}</div>`:''}${inhoud}`;
+}
+/* Lijngrafiek van één meetwaarde, oudste potje links. De punten staan op gelijke afstand: het gaat om potje na potje. */
+function grafiekBlok(l,[naam,waarde,fmt,lager],o){
+  const p=l.map(x=>({x,v:waarde(x)})).filter(q=>q.v!==null&&Number.isFinite(q.v)).reverse();
+  grafiek=null;
+  if(!p.length)return '<p>Voor deze meetwaarde zijn nog geen gegevens.</p>';
+  const v=p.map(q=>q.v),best=lager?Math.min(...v):Math.max(...v),gemid=v.reduce((a,b)=>a+b,0)/v.length,fijn=Number.isInteger(gemid)?fmt:(q=>fmt(q).replace(/^-?\d+(?![\d,])/,q.toFixed(1).replace('.',',')));
+  const tegels=`<dl class="cijfers"><div><dt>Laatste</dt><dd>${fmt(v.at(-1))}</dd></div><div><dt>${o.id==='t-vrij'?'Langste':'Beste'}</dt><dd>${fmt(best)}</dd></div><div><dt>Gemiddeld</dt><dd>${fijn(gemid)}</dd></div></dl>`;
+  if(p.length<2)return tegels+'<p class="zacht">Na het tweede potje verschijnt hier een lijn.</p>';
+  const W=Math.max(260,Math.min(innerWidth-(innerWidth<860?56:108),1012)),H=innerWidth<860?270:340,L=46,R=18,B=34,Tp=30;
+  let lo=Math.min(...v),hi=Math.max(...v);if(lo===hi){lo-=1;hi+=1}
+  const ruw=(hi-lo)/4,mag=10**Math.floor(Math.log10(ruw)),geheel=/\d,\d/.test(fmt(v[0]))?0:1,stap=Math.max(geheel,[1,2,2.5,5,10].map(k=>k*mag).find(k=>k>=ruw&&(!geheel||Number.isInteger(k)||k<1))||10*mag);
+  lo=Math.floor(lo/stap)*stap;hi=Math.ceil(hi/stap)*stap;
+  const px=i=>L+i*(W-L-R)/(p.length-1),py=q=>Tp+(hi-q)/(hi-lo)*(H-Tp-B),n=q=>+q.toFixed(1);
+  const assen=[];for(let q=lo;q<=hi+stap/1e3;q+=stap)assen.push(+q.toFixed(4));
+  const dag=x=>new Date(x.datum).toLocaleDateString('nl-NL',{day:'numeric',month:'short'}),pt=p.map((q,i)=>[n(px(i)),n(py(q.v))]);
+  const bi=v.lastIndexOf(best),li=p.length-1,label=(i)=>`<text class="wl" x="${Math.min(W-R,Math.max(L+4,pt[i][0]))}" y="${pt[i][1]-13}" text-anchor="${pt[i][0]>W-60?'end':pt[i][0]<L+30?'start':'middle'}">${fmt(v[i])}</text>`;
+  grafiek={W,H,pt,p,fmt,o};
+  return tegels+`<figure class="grafiek"><figcaption>${naam}${o.wedstrijd?' van '+h(statSpeler):''}${lager?', lager is beter':''}</figcaption>
+  <div class="vlak"><svg viewBox="0 0 ${W} ${H}" tabindex="0" role="img" aria-label="Lijngrafiek van ${p.length} potjes: laatste ${fmt(v.at(-1))}, beste ${fmt(best)}. Gebruik de pijltjestoetsen om per potje te kijken.">
+  ${assen.map(q=>`<line class="ras" x1="${L}" x2="${W-R}" y1="${n(py(q))}" y2="${n(py(q))}"/><text class="as" x="${L-10}" y="${n(py(q))+4}" text-anchor="end">${String(+q.toFixed(2)).replace('.',',')}</text>`).join('')}
+  <text class="as" x="${L}" y="${H-8}">${dag(p[0].x)}</text>${W>520&&p.length>4?`<text class="as" x="${n(px(li>>1))}" y="${H-8}" text-anchor="middle">${dag(p[li>>1].x)}</text>`:''}<text class="as" x="${W-R}" y="${H-8}" text-anchor="end">${dag(p[li].x)}</text>
+  <line class="kruis" y1="${Tp-8}" y2="${H-B}" visibility="hidden"/><polyline class="lijn" points="${pt.map(q=>q.join()).join(' ')}"/>
+  ${pt.map((q,i)=>p.length<=30||i===bi||i===li?`<circle class="punt" cx="${q[0]}" cy="${q[1]}" r="4.5"/>`:'').join('')}<circle class="gekozen" r="7" visibility="hidden"/>
+  <g class="wls">${label(bi)}</g></svg><div class="tip" hidden></div></div></figure><p class="zacht">Tik op de grafiek om een potje te bekijken.</p>`;
+}
+let gekozen=-1;
+function kiesPunt(i){
+  const g=grafiek,v=app.querySelector('.grafiek .vlak');if(!g||!v)return;
+  const tip=v.querySelector('.tip'),k=v.querySelector('.kruis'),c=v.querySelector('.gekozen'),w=v.querySelector('.wls');gekozen=i;
+  if(i<0){tip.hidden=true;for(const e of[k,c])e.setAttribute('visibility','hidden');w.removeAttribute('visibility');return}
+  const [x,y]=g.pt[i],q=g.p[i],s=v.clientWidth/g.W;
+  k.setAttribute('x1',x);k.setAttribute('x2',x);c.setAttribute('cx',x);c.setAttribute('cy',y);for(const e of[k,c])e.setAttribute('visibility','visible');w.setAttribute('visibility','hidden');
+  const ander=g.o.wedstrijd?q.x.spelers.filter(n=>n!==statSpeler).join(', '):q.x.soort==='dubbel'?'Op '+dubbelNaam(q.x.doel):'';
+  tip.innerHTML=`<strong>${g.fmt(q.v)}</strong><span>${datum(q.x.datum)}</span>${ander?`<span>${g.o.wedstrijd?'Tegen ':''}${h(ander)}</span>`:''}`;tip.hidden=false;
+  const b=tip.offsetWidth,hg=tip.offsetHeight;tip.style.left=Math.max(0,Math.min(v.clientWidth-b,x*s-b/2))+'px';tip.style.top=(y*s-hg-16<0?y*s+16:y*s-hg-16)+'px';
+}
+function puntBij(e){if(!grafiek)return -1;const r=e.currentTarget.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*grafiek.W;let b=0;grafiek.pt.forEach((q,i)=>{if(Math.abs(q[0]-x)<Math.abs(grafiek.pt[b][0]-x))b=i});return b}
+function koppelGrafiek(){
+  const g=app.querySelector('.grafiek svg');gekozen=-1;if(!g)return;
+  g.addEventListener('pointermove',e=>kiesPunt(puntBij(e)));g.addEventListener('pointerdown',e=>kiesPunt(puntBij(e)));
+  g.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')kiesPunt(-1)});g.addEventListener('blur',()=>kiesPunt(-1));
+  g.addEventListener('keydown',e=>{const l=grafiek.p.length-1,i={ArrowLeft:gekozen<0?l:Math.max(0,gekozen-1),ArrowRight:gekozen<0?0:Math.min(l,gekozen+1),Home:0,End:l,Escape:-1}[e.key];if(i===undefined)return;e.preventDefault();kiesPunt(i)});
 }
 function detailScherm(id){
   const x=db.historie.find(q=>q.id===id);if(!x){detail=null;return''}
@@ -566,7 +663,7 @@ function detailScherm(id){
   }else{const r=train(x);
     b=`<h1>${TRAINING[x.soort].naam}</h1><p class="zacht">${datum(x.datum)}</p><p class="groot">${r.tekst}</p><p>${r.af?'Af op '+(r.i===21?'bull':'D'+r.i)+'.':''} ${x.soort==='klokplus'?`Pijlen, met ${r.d}× dubbel en ${r.t}× triple.`:''} ${x.notitie?h(x.notitie):''}</p>`+
     (x.beurten.length&&!x.soort.startsWith('klok')?`<div class="tabel"><table class="dt"><thead><tr><th>Beurt</th><th>${x.soort==='score'?'Score':'Raak'}</th></tr></thead><tbody>${x.beurten.map((v,i)=>`<tr><td>${x.soort==='bob'?(i===20?'Bull':'D'+(i+1)):i+1}</td><td>${v}</td></tr>`).join('')}</tbody></table></div>`:'')}
-  return `<div class="balk"><button class="stil" data-a="dicht">‹ Historie</button></div>${b}<div class="knoppen">${netKlaar===id?`${x.type==='wedstrijd'?'<button class="hoofd" data-a="opnieuw">Revanche</button>':x.soort!=='vrij'?'<button class="hoofd" data-a="opnieuw">Nog een keer</button>':''}${x.soort!=='vrij'&&!db.actief?'<button data-a="heropen">Laatste beurt terug</button>':''}`:''}<button data-a="verwijder">${wisZeker?'Zeker weten? Verwijderen':'Verwijderen'}</button></div>`;
+  return `<div class="balk"><button class="stil" data-a="dicht">‹ Logboek</button></div>${b}<div class="knoppen">${netKlaar===id?`${x.type==='wedstrijd'?'<button class="hoofd" data-a="opnieuw">Revanche</button>':x.soort!=='vrij'?'<button class="hoofd" data-a="opnieuw">Nog een keer</button>':''}${x.soort!=='vrij'&&!db.actief?'<button data-a="heropen">Laatste beurt terug</button>':''}`:''}<button data-a="verwijder">${wisZeker?'Zeker weten? Verwijderen':'Verwijderen'}</button></div>`;
 }
 function statsScherm(){
   const alle=db.historie.filter(x=>x.type==='wedstrijd'),w=alle.filter(isX01),cr=alle.filter(isCricket),namen=[...new Set(alle.flatMap(x=>x.spelers))];let x='';
@@ -613,7 +710,7 @@ function naPijl(){if(speel(db.actief).winnaar!==null)afronden();else{bewaar();te
 const mag=()=>confirm('Er is nog een spel bezig. Dat stoppen en een nieuw spel beginnen?');
 function hit(v){const t=db.actief;t.beurten.push(v);invoer='';melding='';if(train(t).klaar)afronden();else{bewaar();teken()}}
 const acties={
-  tab(w){tab=w;teken()},verder(){tab='spel';teken()},uitspel(){tab=db.actief.type==='wedstrijd'?'wedstrijd':'training';vraag=null;invoer='';teken()},
+  tab(w){tab=w;logboek=null;teken()},logboek(w){logboek=w;maat=0;logDubbel=0;teken();scrollTo(0,0)},weergave(w){weergave=w;teken()},verder(){tab='spel';teken()},uitspel(){tab=db.actief.type==='wedstrijd'?'wedstrijd':'training';vraag=null;invoer='';teken()},
   start(w){opzet.start=+w;teken()},spel(w){opzet.spel=w;opzet.spelers.length=Math.min(opzet.spelers.length,maxSpelers(opzet));if(['killer','klok'].includes(w)&&opzet.spelers.length<2)opzet.spelers.push('');melding='';teken()},levens(w){opzet.levens=+w;teken()},sprongen(w){opzet.sprongen=w==='1';teken()},raak(w){gooi({x:+w})},telling(w){opzet.telling=w;teken()},
   pijl(w){const[v,n]=w.split('x').map(Number);gooi(n?{v,m:n}:{m:0})},
   volgende(){const m=db.actief,over=3-speel(m).pijl;for(let i=0;i<over;i++)if(speel(m).winnaar===null)m.beurten.push({m:0});naPijl()},spelerbij(){opzet.spelers.push('');teken();document.querySelector(`[data-speler="${opzet.spelers.length-1}"]`).focus()},
@@ -641,11 +738,12 @@ app.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)retu
 app.addEventListener('input',e=>{const d=e.target.dataset;if(d.speler!==undefined)opzet.spelers[d.speler]=e.target.value});
 app.addEventListener('change',e=>{const v=e.target.dataset.veld,t=e.target;if(!v)return;
   if(v==='legs'||v==='sets')opzet[v]=+t.value;else if(v==='doel'){doelDubbel=db.actief.doel=+t.value;bewaar();teken()}
+  else if(v==='maat'){maat=+t.value;teken()}else if(v==='logdubbel'){logDubbel=+t.value;teken()}
   else if(v==='statspeler'){statSpeler=t.value;teken()}else{opzet[v]=t.checked;teken()}});
 app.addEventListener('submit',e=>{e.preventDefault();
   if(e.target.id==='opzet')return startWedstrijd();
   const f=new FormData(e.target),x={id:nieuwId(),type:'training',soort:'vrij',datum:new Date(f.get('datum')+'T12:00').getTime(),minuten:+f.get('min'),notitie:f.get('notitie').trim(),beurten:[]};
-  db.historie.push(x);db.historie.sort((a,b)=>b.datum-a.datum);vrijOpen=false;tab='historie';bewaar();teken()});
+  db.historie.push(x);db.historie.sort((a,b)=>b.datum-a.datum);vrijOpen=false;tab='historie';logboek='t-vrij';bewaar();teken()});
 // Een ingelezen bestand kan van alles bevatten: alleen kloppende, uitgespeelde items overnemen, met getallen als getal.
 function schoon(x){
   const getal=(v,a,b)=>{if(!Number.isInteger(v)||v<a||v>b)throw 0;return v};
@@ -687,6 +785,7 @@ addEventListener('keydown',e=>{
   const cijfers=db.actief.type==='wedstrijd'&&isX01(db.actief)||db.actief.soort==='score';if(!cijfers)return;
   if(/^\d$/.test(e.key))acties.cijfer(e.key);else if(e.key==='Backspace')acties.wis();else if(e.key==='Enter'){e.preventDefault();acties.ok()}});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&tab==='spel'&&db.actief)wakker(true)});
+let breedte=innerWidth;addEventListener('resize',()=>{if(innerWidth!==breedte){breedte=innerWidth;if(app.querySelector('.grafiek'))teken()}});
 if(db.actief)tab='spel';
 teken();
 }
