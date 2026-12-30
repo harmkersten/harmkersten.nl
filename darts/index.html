@@ -11,113 +11,164 @@
 <meta name="apple-mobile-web-app-title" content="Darts">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='16' fill='%23101614'/%3E%3Ccircle cx='16' cy='16' r='10' fill='none' stroke='%23ffce38' stroke-width='4'/%3E%3Ccircle cx='16' cy='16' r='4' fill='%23e0342b'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap">
 <style>
-/* Donker als de zaal; geel = wie er gooit; wit = naambalk; rood = legs/sets. */
+/* Donker als de zaal; geel = wie er gooit en de hoofdactie; rood = legs/sets; groen = raak en uitgooi.
+   Ruime kaarten met ronde hoeken; maten groeien mee met de schermhoogte (dvh), zodat het toetsenblok altijd in beeld blijft. */
 :root{color-scheme:dark;--bg:#101614;--vlak:#1a2320;--vlak2:#26322e;--lijn:#384741;--tekst:#f3f6f4;--zacht:#a9b8b1;
  --geel:#ffce38;--rood:#c9271f;--groen:#1f8a55;--wit:#f7f8f6;--zwart:#0c100f;
- --smal:"Barlow Condensed","Roboto Condensed","Arial Narrow","Avenir Next Condensed",system-ui,sans-serif}
+ --rk:24px;--rv:14px;--gat:clamp(6px,1.1dvh,12px);
+ --smal:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;--gewoon:"Barlow",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--tekst);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
-#app{max-width:1080px;margin:0 auto;padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) calc(32px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+body{margin:0;background:var(--bg);color:var(--tekst);font:17px/1.5 var(--gewoon);-webkit-text-size-adjust:100%}
+/* dartbordringen achter het menu */
+body.menu::before{content:"";position:fixed;z-index:-1;width:760px;height:760px;right:-330px;top:-330px;border-radius:50%;
+ background:radial-gradient(circle,#26322e 0 4%,transparent 4.3% 9%,#1f2a26 9.3% 10%,transparent 10.3% 38%,#1f2a26 38.3% 41%,transparent 41.3% 62%,#1f2a26 62.3% 65%,transparent 65.3%)}
+#app{max-width:1120px;margin:0 auto;padding:max(12px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
 button,input,select{font:inherit;color:inherit}
-button{touch-action:manipulation;cursor:pointer;border:0;border-radius:4px;background:var(--vlak2);min-height:44px;padding:8px 14px;font-weight:600}
+button{touch-action:manipulation;cursor:pointer;border:0;border-radius:var(--rv);background:var(--vlak2);min-height:46px;padding:8px 18px;font-weight:600}
 button:active{filter:brightness(1.25)}
 :focus-visible{outline:3px solid var(--geel);outline-offset:2px}
 button:disabled{opacity:.4;cursor:default}
 .hoofd{background:var(--geel);color:var(--zwart)}
-.stil{background:none;color:var(--zacht);padding-inline:8px}
-h1,h2{font-family:var(--smal);line-height:1.1;margin:0}
-h1{font-size:32px}h2{font-size:24px;margin:28px 0 10px}
+.stil{background:none;color:var(--zacht);padding-inline:6px}
+h1,h2{font-family:var(--smal);line-height:1.05;margin:0;font-weight:700}
+h1{font-size:44px}h2{font-size:26px;margin:36px 0 14px}
 p{margin:8px 0;max-width:62ch}.zacht{color:var(--zacht)}
-nav{display:flex;gap:4px;margin:12px 0 20px;border-bottom:1px solid var(--lijn)}
-nav button{background:none;border-radius:0;color:var(--zacht);flex:1;padding-inline:4px;border-bottom:3px solid transparent}
-nav button[aria-current=page]{color:var(--tekst);border-color:var(--geel)}
-.balk{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;min-height:44px}
-.balk button{white-space:nowrap}
-.balk strong{font:600 19px/1.15 var(--smal);text-align:center}
-.smalvorm{max-width:560px}
-.veld{display:block;margin:16px 0}.veld>span,legend{display:block;font-weight:600;margin-bottom:6px;padding:0}
-input:not([type=checkbox]):not([type=file]),select{width:100%;min-height:46px;background:var(--vlak);border:1px solid var(--lijn);border-radius:4px;padding:8px 12px;font-size:16px}
-fieldset{border:0;padding:0;margin:16px 0;min-width:0}
-.keuze{display:flex;gap:6px;flex-wrap:wrap}.keuze button{flex:1 0 auto}.keuze button[aria-pressed=true]{background:var(--geel);color:var(--zwart)}
-.rij{display:flex;gap:8px;margin-bottom:8px}.rij input{flex:1;min-width:0}
-.twee{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.check{display:flex;gap:12px;align-items:center;min-height:44px}.check input{width:22px;height:22px;accent-color:var(--geel);flex:none}
-.breed{width:100%;min-height:54px;font-size:18px}
-/* killer en halve it */
-.opdracht{background:var(--vlak);border-left:8px solid var(--geel);padding:10px 12px;margin:0 0 8px;max-width:none}
-.killers{display:grid;gap:5px}
-.killers button{display:grid;grid-template-columns:58px minmax(0,1fr) auto;gap:10px;align-items:center;text-align:left;padding:0 10px 0 0;min-height:48px;background:var(--vlak);overflow:hidden}
+/* menu */
+.top{padding:20px 0 28px;display:grid;gap:24px}
+.top h1::after{content:"";display:block;width:72px;height:5px;border-radius:3px;background:var(--rood);margin-top:12px}
+nav{display:flex;background:var(--vlak);border-radius:999px;padding:5px}
+nav button{background:none;border-radius:999px;color:var(--zacht);flex:1 1 auto;padding:8px 6px;font-size:15px}
+nav button[aria-current=page]{background:var(--geel);color:var(--zwart)}
+.balk{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;margin-bottom:var(--gat);min-height:44px}
+.balk button{white-space:nowrap;justify-self:start}.balk button:last-child:not(:first-child){justify-self:end}
+.balk strong{font:600 20px/1.1 var(--smal);text-align:center}
+.smalvorm{max-width:600px}
+.kaart{background:var(--vlak);border-radius:32px;padding:28px 22px;margin:0 auto}
+/* formulier */
+.veld{display:block;margin:0}.veld>span,legend{display:block;font-weight:500;font-size:15px;color:var(--zacht);margin-bottom:10px;padding:0}
+fieldset{border:0;padding:0;margin:0 0 28px;min-width:0}
+input:not([type=checkbox]):not([type=file]),select{width:100%;min-height:54px;background:var(--bg);border:1px solid var(--lijn);border-radius:999px;padding:8px 22px;font-size:17px;font-weight:500}
+select{appearance:none;padding-right:44px;background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 9' fill='none' stroke='%23a9b8b1' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='m1.5 1.5 5.500 5.500 5.500-5.500'/%3E%3C/svg%3E") no-repeat right 20px center/14px}
+.keuze{display:flex;gap:4px;background:var(--bg);border:1px solid var(--lijn);border-radius:999px;padding:5px}
+.keuze button{flex:1 1 auto;background:none;border-radius:999px;color:var(--zacht);padding:8px 6px;min-height:44px}
+.keuze button[aria-pressed=true]{background:var(--geel);color:var(--zwart)}
+.tegels{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tegels button{text-align:left;background:var(--bg);border:1px solid var(--lijn);border-radius:20px;padding:13px 18px;font:600 21px/1.15 var(--smal)}
+.tegels small{display:block;font:400 14px/1.35 var(--gewoon);color:var(--zacht);margin-top:3px}
+.tegels button:first-child{grid-column:1/-1}
+.tegels button[aria-pressed=true]{background:var(--geel);border-color:var(--geel);color:var(--zwart)}.tegels [aria-pressed=true] small{color:#4d3f0c}
+.keuze+.zacht{margin-top:14px;font-size:16px}
+.speler{display:flex;gap:12px;align-items:center;margin-bottom:12px}
+.speler label{position:relative;flex:1;min-width:0}.speler label span{position:absolute;left:23px;top:9px;font-size:13px;line-height:1.2;color:var(--zacht);pointer-events:none}
+.speler label input[data-speler]{min-height:64px;padding-top:27px;font-weight:600}
+.speler button{border-radius:50%;width:46px;padding:0;background:none;border:1px solid var(--lijn);flex:none;position:relative}
+.speler button::before{content:"";position:absolute;left:15px;right:15px;top:calc(50% - 1.5px);height:3px;border-radius:2px;background:#ef4a40}
+.links{display:flex;flex-wrap:wrap;gap:4px 18px}.links button{background:none;color:var(--geel);padding:8px 0;font-size:16px}
+.twee{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:24px}
+.check{display:flex;gap:16px;align-items:center;min-height:54px;line-height:1.35}
+.check input{appearance:none;width:50px;height:30px;border-radius:999px;background:var(--lijn);flex:none;margin:0;position:relative;cursor:pointer}
+.check input::after{content:"";position:absolute;width:24px;height:24px;left:3px;top:3px;border-radius:50%;background:var(--wit)}
+.check input:checked{background:var(--groen)}.check input:checked::after{left:23px}.check input:disabled{opacity:.4}
+.breed{width:100%;min-height:60px;font-size:19px;border-radius:999px}
+.melding{min-height:24px;color:#ff9d93;font-weight:600;margin:8px 0}
+/* scorebord met grote cijfers naast elkaar */
+.duo{display:grid;grid-template-columns:1fr 1fr;background:var(--vlak);border-radius:var(--rk);padding:clamp(8px,1.8dvh,24px) 0 clamp(8px,1.4dvh,18px);text-align:center;font-variant-numeric:tabular-nums}
+.duo.een{grid-template-columns:1fr}
+.duo>div{min-width:0;padding:0 12px}.duo>div+div{border-left:1px dashed var(--lijn)}
+.duo .cijfer{font:700 clamp(62px,12.5dvh,124px)/.92 var(--smal);color:var(--zacht)}.duo .aan .cijfer{color:var(--geel)}
+.duo .naam{font:600 20px/1.2 var(--gewoon);margin-top:5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.duo small{display:block;color:var(--zacht);font-size:14px;line-height:1.35}
+.tel{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;border-top:1px dashed var(--lijn);margin:clamp(6px,1.2dvh,16px) 18px 0;padding-top:clamp(5px,1dvh,12px)!important;border-left:0!important;gap:0}
+.tel span{display:flex;justify-content:center;gap:14px;font-size:14px;color:var(--zacht);align-items:center}
+.tel b{display:inline-block;background:var(--rood);color:#fff;border-radius:8px;min-width:28px;font:700 19px/26px var(--smal);margin-left:6px}
+.tel .s b{background:#8d1a14}
+.stip{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--geel);margin-left:8px;vertical-align:1px}
+.begin{display:inline-block;width:8px;height:8px;border-radius:50%;background:#ef4a40;margin-right:8px;vertical-align:2px}
+/* scorebord met rijen */
+.strook{border-collapse:separate;border-spacing:0 6px;margin:-6px 0;width:100%;font-family:var(--smal);font-weight:700;table-layout:fixed}
+.strook th{font:500 14px/1 var(--gewoon);color:var(--zacht);padding:4px 0 0;text-align:center}.strook th:first-child{text-align:left;padding-left:18px}
+.strook td{padding:0;height:clamp(44px,7dvh,68px);background:var(--vlak);text-align:center;font-size:26px;font-variant-numeric:tabular-nums}
+.strook .nm{text-align:left;padding:3px 18px;font-size:23px;line-height:1.1;border-radius:18px 0 0 18px}
+.strook .nm b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.strook .nm small{font:400 13px/1.25 var(--gewoon);color:var(--zacht);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.strook td:last-child{border-radius:0 18px 18px 0}.strook .st{color:#ff9d93}
+.strook .rs{font-size:34px;line-height:1}.strook .aan .rs{background:var(--geel);color:var(--zwart)}.strook .aan .nm{color:var(--geel)}
+.strook .kl{width:50px}.strook .gr{width:104px}
+.uitgooi{display:flex;align-items:center;justify-content:center;gap:8px;min-height:clamp(42px,6.6dvh,58px);padding:5px 18px;border-radius:999px;background:var(--groen);font:700 22px/1 var(--smal);margin-top:var(--gat)}
+.uitgooi.leeg{background:none;color:var(--zacht);font:400 16px/1.3 var(--gewoon)}
+.uitgooi span{background:var(--wit);color:var(--zwart);padding:6px 13px;border-radius:999px}
+.uitgooi em{font:500 16px/1 var(--gewoon);margin-right:auto}
+.speel{display:grid;grid-template-columns:minmax(0,1fr);gap:28px}
+/* invoer */
+.invoer{display:flex;align-items:center;background:var(--vlak);border-radius:999px;margin:var(--gat) 0;padding:3px}
+.invoer output{flex:1;min-width:0;font:700 34px/1 var(--smal);text-align:center}
+.invoer output.leeg{font:400 16px/1.2 var(--gewoon);color:var(--zacht)}.invoer output.melding{font:600 15px/1.2 var(--gewoon);color:#ff9d93;margin:0;min-height:0}
+.invoer button{background:none;color:var(--zacht);border-radius:999px;min-width:68px;padding:6px 12px}
+.snel,.toets{display:grid;gap:var(--gat)}.snel{grid-template-columns:repeat(5,1fr);margin-bottom:var(--gat)}
+.snel button{padding:4px;min-height:44px;font:600 20px/1 var(--smal);background:none;border:1px solid var(--lijn);color:var(--geel);border-radius:999px}
+.toets{grid-template-columns:repeat(3,1fr)}.toets button{min-height:clamp(43px,7dvh,70px);font:600 28px/1 var(--smal)}
+.toets .ok{background:var(--geel);color:var(--zwart)}.toets .bust{background:#6e1a15;font-size:22px}
+.vraag{background:var(--vlak);border-radius:var(--rk);padding:28px 22px;margin-top:var(--gat);text-align:center}
+.vraag p{font:700 27px/1.15 var(--smal);margin:0 auto 20px}
+.vraag .keuze{background:none;border:0;padding:0;gap:10px}.vraag .keuze button{min-height:76px;font:700 34px/1 var(--smal);background:var(--vlak2);color:var(--tekst);border-radius:20px}
+/* tabellen en lijsten */
+.tabel{overflow-x:auto;background:var(--vlak);border-radius:var(--rk);padding:10px 10px}
+.kaart .tabel{padding:0}
+table.dt{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:16px}
+.dt th,.dt td{padding:10px 9px;border-bottom:1px solid var(--vlak2);text-align:right;white-space:nowrap}.dt tbody tr:last-child>*{border-bottom:0}
+.dt thead th{color:var(--zacht);font-weight:500;font-size:14px}
+.dt th:first-child,.dt td:first-child{text-align:left}.dt tbody th{font-weight:400;color:var(--zacht)}
+.dt .top{color:var(--geel);font-weight:700;padding-block:10px;display:table-cell}.dt .uit{color:#6fdca4;font-weight:700}.dt .fout{color:#ff9d93}
+.lijst{list-style:none;margin:0 auto;padding:0;display:grid;gap:10px}
+.lijst>li>button{width:100%;text-align:left;background:var(--vlak);border-radius:var(--rk);padding:16px 22px;font-weight:400;display:flex;gap:16px;justify-content:space-between;align-items:center}
+.lijst b{font:600 21px/1.2 var(--smal);display:block;margin-bottom:3px}.lijst small{color:var(--zacht);font-size:15px;line-height:1.4;display:block}
+.lijst .uitslag{font:700 28px/1 var(--smal);color:var(--geel);white-space:nowrap}
+.groot{font:700 clamp(72px,14dvh,120px)/1 var(--smal);text-align:center;margin:10px auto;font-variant-numeric:tabular-nums}
+.doel{background:var(--vlak);border-radius:var(--rk);padding:clamp(12px,2.4dvh,28px) 18px;text-align:center}.doel p{margin:0 auto}
+.raak{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:var(--gat) 0}.raak.t{grid-template-columns:1fr 1fr}
+.raak button{min-height:84px;padding:6px;font:700 30px/1 var(--smal);border-radius:20px}.raak .goed{background:var(--groen)}.raak small{display:block;font:500 15px/1.3 var(--gewoon);margin-top:4px}
+.verder{background:var(--vlak);border-radius:var(--rk);padding:14px 14px 14px 22px;display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 auto 20px}.verder button{border-radius:999px}
+.knoppen{display:flex;gap:10px;flex-wrap:wrap;margin:28px 0}.knoppen button{border-radius:999px;padding-inline:22px}
+summary{padding:14px 6px;cursor:pointer;font-weight:500}
+/* killer, halve it en rondje klok */
+.opdracht{background:var(--vlak);border-radius:18px;padding:12px 18px;margin:0 0 var(--gat);max-width:none;line-height:1.35}.opdracht b{color:var(--geel)}
+.killers{display:grid;gap:6px}
+.killers button{display:grid;grid-template-columns:60px minmax(0,1fr) auto;gap:14px;align-items:center;text-align:left;padding:0 18px 0 0;min-height:clamp(46px,7.2dvh,66px);background:var(--vlak);overflow:hidden;border-radius:18px}
 .killers button:disabled{opacity:1}.killers .nu{background:#4a4220}.killers .af{opacity:.4!important}
-.killers .d{align-self:stretch;display:grid;place-items:center;font:700 25px/1 var(--smal);background:var(--vlak2);color:var(--zacht)}
+.killers .d{align-self:stretch;display:grid;place-items:center;font:700 24px/1 var(--smal);background:var(--vlak2);color:var(--zacht)}
 .killers button:not(:disabled) .d{background:var(--groen);color:#fff}
-.killers .n b{display:block;font:700 21px/1.1 var(--smal);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.killers small{color:var(--zacht);font-weight:500;font-size:13px}
-.lv{display:flex;gap:4px}.lv i{width:13px;height:13px;border-radius:50%;background:#ef4a40}.lv .weg{background:none;border:2px solid #7d8d85}
-.groot.half{font-size:60px;margin:6px 0}.raak.drie{grid-template-columns:repeat(3,1fr)}.raak.drie button{padding:4px;font-size:27px}
-.getallen{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:8px 0}.getallen button{padding:4px;font:700 21px/1 var(--smal);background:var(--groen)}.getallen .lang{grid-column:1/-1}
+.killers .n b{display:block;font:700 21px/1.1 var(--smal);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.killers small{color:var(--zacht);font-weight:400;font-size:13px}
+.lv{display:flex;gap:5px}.lv i{width:13px;height:13px;border-radius:50%;background:#ef4a40}.lv .weg{background:none;border:2px solid #7d8d85}
+.groot.half{font-size:clamp(46px,9dvh,84px);margin:4px 0}.raak.drie{grid-template-columns:repeat(3,1fr)}.raak.drie button{padding:4px;font-size:26px}.raak.enkel{grid-template-columns:1fr}
+.getallen{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin:var(--gat) 0}.getallen button{padding:4px;font:700 21px/1 var(--smal);background:var(--groen)}.getallen .lang{grid-column:1/-1}
+.stand{display:grid;gap:8px}.stand div{background:var(--vlak);border-radius:18px;padding:12px 18px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;align-items:center}
+.stand b{font:600 21px/1.1 var(--smal);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.stand strong{font:700 26px/1 var(--smal)}.stand .aan b,.stand .aan strong{color:var(--geel)}
+.stand progress{grid-column:1/-1;appearance:none;width:100%;height:8px;border:0;border-radius:4px;overflow:hidden;background:var(--vlak2)}
+.stand progress::-webkit-progress-bar{background:var(--vlak2)}.stand progress::-webkit-progress-value{background:var(--groen);border-radius:4px}.stand progress::-moz-progress-bar{background:var(--groen)}
 /* cricketbord */
-.bord{width:100%;border-collapse:separate;border-spacing:4px;margin:0 -4px;width:calc(100% + 8px);table-layout:fixed}
-.bord thead th{font:600 13px/1.2 system-ui,sans-serif;color:var(--zacht);overflow:hidden}.bord thead .nu{color:var(--geel)}
-.bord tbody th{font:700 26px/1 var(--smal);background:var(--wit);color:var(--zwart);border-radius:3px}
-.bord tbody .bl{font-size:19px}.bord td{padding:0;text-align:center}.bord td button{width:100%;padding:0;min-height:42px;font:700 21px/1 var(--smal);background:var(--groen)}
-.bord .mk{background:var(--vlak);border-radius:3px}.bord .mk.nu{background:#4a4220}
+.bord{width:calc(100% + 10px);border-collapse:separate;border-spacing:5px;margin:0 -5px;table-layout:fixed}
+.bord thead th{font:500 14px/1.2 var(--gewoon);color:var(--zacht);overflow:hidden;padding:0}.bord thead .nu{color:var(--geel);font-weight:600}
+.bord tbody th{font:700 26px/1 var(--smal);color:var(--tekst)}
+.bord tbody .bl{font-size:21px}.bord td{padding:0;text-align:center}.bord td button{width:100%;padding:0;min-height:clamp(39px,6.1dvh,60px);font:700 21px/1 var(--smal);background:var(--groen);border-radius:12px}
+.bord .mk{background:var(--vlak);border-radius:12px}.bord .mk.nu{background:#4a4220}
 .mk svg{width:26px;height:26px;display:block;margin:auto;fill:none;stroke:var(--tekst);stroke-width:2.6;stroke-linecap:round}
 .bord .af th,.bord .af .mk{opacity:.4}.bord .af button{background:var(--vlak2);color:var(--zacht)}
-.pijlen{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:4px 0}
-.pijlen span{background:var(--wit);color:var(--zwart);font:700 23px/38px var(--smal);text-align:center;border-radius:3px}.pijlen .leeg{background:var(--vlak);color:var(--zacht);font-weight:400;font-size:17px}
-.onder{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:4px}.onder button{min-height:52px;padding:4px}
-/* scorestrook */
-.strook{border-collapse:collapse;width:100%;font-family:var(--smal);font-weight:700;table-layout:fixed}
-.strook th{font:600 13px/1 system-ui,sans-serif;color:var(--zacht);padding:0 0 5px;text-align:center}
-.strook th:first-child{text-align:left}
-.strook td{padding:0;height:60px;border-bottom:3px solid var(--bg);text-align:center;font-size:32px;font-variant-numeric:tabular-nums}
-.strook .nm{background:var(--wit);color:var(--zwart);text-align:left;padding:4px 10px;font-size:25px;line-height:1;border-left:8px solid var(--lijn)}
-.strook .nm b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.strook .nm small{font:500 13px/1.3 system-ui,sans-serif;color:#46534d;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.strook .st{background:#8d1a14}.strook .lg{background:var(--rood)}
-.strook .rs{background:var(--vlak2);font-size:46px;line-height:1}
-.strook .aan .nm{border-left-color:var(--geel)}.strook .aan .rs{background:var(--geel);color:var(--zwart)}
-.strook .kl{width:46px}.strook .gr{width:112px}
+.pijlen{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:var(--gat) 0 4px}
+.pijlen span{background:var(--wit);color:var(--zwart);font:700 22px/36px var(--smal);text-align:center;border-radius:999px}.pijlen .leeg{background:none;box-shadow:inset 0 0 0 1px var(--lijn);color:var(--zacht);font-weight:400;font-size:17px}
+.onder{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:var(--gat)}.onder button{min-height:52px;padding:4px;border-radius:999px}
 .lt{font-style:normal}
-.begin{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--rood);margin-right:7px;vertical-align:3px}
-.uitgooi{display:flex;align-items:center;gap:8px;min-height:46px;padding:5px 10px;background:var(--groen);font:700 23px/1 var(--smal);margin-top:4px}
-.uitgooi.leeg{background:var(--vlak);color:var(--zacht);font:15px/1.3 system-ui,sans-serif}
-.uitgooi span{background:var(--wit);color:var(--zwart);padding:6px 10px;border-radius:3px}
-.uitgooi em{font:600 15px/1 system-ui,sans-serif;margin-right:auto}
-.speel{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
-.invoer{display:grid;grid-template-columns:auto 1fr auto;gap:6px;align-items:stretch;margin:8px 0 6px}
-.invoer output{background:var(--vlak);border:1px solid var(--lijn);border-radius:4px;font:700 38px/54px var(--smal);text-align:center;min-height:56px}
-.invoer output.leeg{font:16px/54px system-ui,sans-serif;color:var(--zacht)}
-.snel,.toets{display:grid;gap:6px}.snel{grid-template-columns:repeat(5,1fr);margin-bottom:6px}
-.snel button{padding:4px;font:600 21px/1 var(--smal);background:var(--vlak);color:var(--geel)}
-.toets{grid-template-columns:repeat(3,1fr)}.toets button{min-height:clamp(46px,7.4dvh,62px);font:700 29px/1 var(--smal)}
-.toets .ok{background:var(--geel);color:var(--zwart)}.toets .bust{background:#6e1a15;font-size:22px}
-.melding{min-height:24px;color:#ff9d93;font-weight:600;margin:4px 0}
-.vraag{background:var(--vlak);padding:18px;margin-top:8px;border-top:4px solid var(--geel)}
-.vraag p{font:700 25px/1.15 var(--smal);margin:0 0 14px}
-.vraag .keuze button{min-height:70px;font:700 32px/1 var(--smal)}
-.tabel{overflow-x:auto}
-table.dt{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
-.dt th,.dt td{padding:7px 8px;border-bottom:1px solid var(--lijn);text-align:right;white-space:nowrap}
-.dt thead th{color:var(--zacht);font-weight:600;font-size:14px}
-.dt th:first-child,.dt td:first-child{text-align:left}.dt tbody th{font-weight:500;color:var(--zacht)}
-.dt .top{color:var(--geel);font-weight:700}.dt .uit{color:#6fdca4;font-weight:700}.dt .fout{color:#ff9d93}
-.lijst{list-style:none;margin:0;padding:0}
-.lijst>li>button{width:100%;text-align:left;background:none;border-radius:0;border-bottom:1px solid var(--lijn);padding:12px 4px;font-weight:400;display:flex;gap:12px;justify-content:space-between;align-items:center}
-.lijst b{font-weight:600;display:block}.lijst small{color:var(--zacht);font-size:14px}
-.lijst .uitslag{font:700 25px/1 var(--smal);color:var(--geel);white-space:nowrap}
-.groot{font:700 92px/1 var(--smal);text-align:center;margin:12px 0;font-variant-numeric:tabular-nums}
-.doel{background:var(--vlak);padding:16px;text-align:center}.doel p{margin:0 auto}
-.raak{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:12px 0}.raak.t{grid-template-columns:1fr 1fr}
-.raak button{min-height:84px;font:700 32px/1 var(--smal)}.raak .goed{background:var(--groen)}.raak small{display:block;font:500 15px/1.3 system-ui,sans-serif;margin-top:4px}
-.verder{background:var(--vlak);border-left:8px solid var(--geel);padding:12px 14px;display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px}
-.knoppen{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0}
-@media(max-width:560px){.lt{display:none}}
-@media(max-width:380px){.strook .gr{width:92px}.strook .kl{width:38px}.strook .rs{font-size:40px}}
-@media(max-width:859px){.strook.cr td{height:46px}.strook.cr .rs{font-size:34px}}
-@media(max-height:700px){.strook td{height:50px}.strook .rs{font-size:38px}}
-@media(min-width:860px){.speel{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:32px}.strook td{height:78px}.strook .nm{font-size:32px}.strook .rs{font-size:62px}.strook .gr{width:150px}.strook .kl{width:62px}.speel h2:first-child{margin-top:0}}
+@media(max-height:740px){.snel .extra{display:none}}
+@media(max-width:400px){.tel{margin-inline:8px}.tel span{gap:8px}.tel b{min-width:24px;margin-left:4px}.duo>div{padding:0 6px}}
+@media(max-width:380px){.strook .gr{width:90px}.strook .kl{width:42px}nav button{font-size:14px;padding-inline:3px}.kaart{padding-inline:16px}}
+@media(min-width:860px){
+ #app{padding-inline:32px}.top{grid-template-columns:1fr auto;align-items:center;padding:36px 0 44px}.top h1{font-size:60px}nav button{padding-inline:22px;font-size:16px}
+ .kaart{padding:40px}.speel{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:40px}.speel h2:first-child{margin-top:0}
+ .strook .nm{font-size:27px}.strook .gr{width:130px}.lijst.smalvorm,.smalvorm{max-width:640px}.duo .naam{font-size:22px}}
 </style>
 </head>
 <body>
@@ -163,6 +214,7 @@ function speel(m){
   if(m.spel==='cricket')return speelCricket(m);
   if(m.spel==='killer')return speelKiller(m);
   if(m.spel==='halve')return speelHalve(m);
+  if(m.spel==='klok')return speelKlok(m);
   const n=m.spelers.length,nul=()=>m.spelers.map(()=>0);
   const S={rest:m.spelers.map(()=>m.start),legs:nul(),sets:nul(),beurt:0,starter:0,setNr:0,legNr:0,winnaar:null,potjes:[],
     st:m.spelers.map(()=>({punten:0,pijlen:0,f9p:0,f9d:0,c60:0,c100:0,c140:0,c180:0,hoog:0,hoogUit:0,besteLeg:0,legs:0,dubbelP:0,dubbelR:0}))};
@@ -272,9 +324,24 @@ function speelHalve(m){
   }
   return S;
 }
-const isX01=m=>!m.spel||m.spel==='x01',isCricket=m=>m.spel==='cricket',isGroep=m=>m.spel==='killer'||m.spel==='halve';
+// Rondje klok als wedstrijd: elke beurt is één pijl, {m: 0-3}. Zonder sprongen telt elke treffer voor één getal.
+function speelKlok(m){
+  const n=m.spelers.length,S={beurt:0,pijl:0,winnaar:null,pos:m.spelers.map(()=>0),log:[],st:m.spelers.map(()=>({pijlen:0,raak:0,dubbels:0,triples:0,legs:0}))};
+  for(const e of m.beurten){
+    const p=S.beurt,t=S.st[p],i=S.pos[p];
+    if(!S.pijl)S.log.push({p,w:[]});
+    t.pijlen++;S.pijl++;
+    const spring=m.sprongen&&i<20,soort=spring?e.m:1;
+    S.log[S.log.length-1].w.push(!e.m?'–':['','','D','T'][soort]+(i>=20?'Bull':i+1));
+    if(e.m){t.raak++;if(spring&&e.m===2)t.dubbels++;if(spring&&e.m===3)t.triples++;S.pos[p]=i<20?Math.min(20,i+soort):21}
+    if(S.pos[p]===21){S.winnaar=p;t.legs=1;break}
+    if(S.pijl===3){S.pijl=0;S.beurt=(p+1)%n}
+  }
+  return S;
+}
+const isX01=m=>!m.spel||m.spel==='x01',isCricket=m=>m.spel==='cricket',isGroep=m=>['killer','halve','klok'].includes(m.spel);
 const maxSpelers=m=>isGroep(m)?8:4;
-const spelNaam=m=>m.spel==='killer'?'Killer':m.spel==='halve'?'Halve it':isX01(m)?String(m.start):'Cricket'+(m.telling==='normaal'?'':', '+TELLING[m.telling][0].toLowerCase());
+const spelNaam=m=>m.spel==='killer'?'Killer':m.spel==='halve'?'Halve it':m.spel==='klok'?'Rondje klok'+(m.sprongen?' met sprongen':''):isX01(m)?String(m.start):'Cricket'+(m.telling==='normaal'?'':', '+TELLING[m.telling][0].toLowerCase());
 const gem=(p,d)=>d?(p/d*3).toFixed(2).replace('.',','):'–';
 const pct=(a,b)=>b?Math.round(a/b*100)+'%':'–';
 const uitslag=(m,S)=>isGroep(m)?(m.spel==='halve'?S.punten[S.winnaar]:m.spelers[S.winnaar].slice(0,12)):m.sets>1?S.sets.join('–'):S.st.map(t=>t.legs).join('–');
@@ -298,7 +365,7 @@ function train(t){
     return{klaar:i>=21,i,d:e.filter(v=>v===2).length,t:e.filter(v=>v===3).length,waarde:e.length,tekst:String(e.length),eenheid:'pijlen'}}
   return{klaar:true,waarde:t.minuten,tekst:t.minuten+' min',eenheid:''};
 }
-if(typeof document==='undefined'){module.exports={speelKiller,speelHalve,speelCricket,advies,speel,route,geldig,minPijlen,train,gem}}else{
+if(typeof document==='undefined'){module.exports={speelKlok,speelKiller,speelHalve,speelCricket,advies,speel,route,geldig,minPijlen,train,gem}}else{
 /* ================= Opslag ================= */
 const SLEUTEL='darts-v1',LEEG={historie:[],actief:null,namen:[],laatste:null};
 let db;try{db={...LEEG,...JSON.parse(localStorage.getItem(SLEUTEL)||'{}')}}catch{db={...LEEG}}
@@ -310,7 +377,7 @@ const h=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const datum=d=>new Date(d).toLocaleDateString('nl-NL',{day:'numeric',month:'short',year:'numeric'});
 const nieuwId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 let tab='wedstrijd',detail=null,netKlaar=null,invoer='',melding='',vraag=null,wisZeker=false,statSpeler=null;
-let opzet=Object.assign({spelers:['',''],spel:'x01',telling:'normaal',levens:3,eigen:true,start:501,legs:3,sets:1,dubbel:true,vraagDubbel:true},db.laatste||{});
+let opzet=Object.assign({spelers:['',''],spel:'x01',telling:'normaal',levens:3,eigen:true,sprongen:false,start:501,legs:3,sets:1,dubbel:true,vraagDubbel:true},db.laatste||{});
 let doelDubbel=20;
 const knopRij=(actie,opties,nu)=>`<div class="keuze">${opties.map(([w,l])=>`<button type="button" data-a="${actie}" data-w="${w}" aria-pressed="${w==nu}">${l}</button>`).join('')}</div>`;
 let slot=null;
@@ -319,13 +386,14 @@ async function wakker(aan){try{if(aan&&!slot&&navigator.wakeLock){slot=await nav
 function teken(){
   const a=db.actief,inSpel=tab==='spel'&&a;
   wakker(!!inSpel);
+  document.body.classList.toggle('menu',!inSpel&&!detail);
   let x='';
   if(detail)x=detailScherm(detail);
-  else if(inSpel)x=a.type==='wedstrijd'?({cricket:cricketScherm,killer:killerScherm,halve:halveScherm}[a.spel]||wedstrijdScherm)(a):trainScherm(a);
+  else if(inSpel)x=a.type==='wedstrijd'?({cricket:cricketScherm,killer:killerScherm,halve:halveScherm,klok:klokScherm}[a.spel]||wedstrijdScherm)(a):trainScherm(a);
   else{
     if(tab==='spel')tab='wedstrijd';
-    x=`<h1>Darts</h1><nav aria-label="Onderdelen">${[['wedstrijd','Wedstrijd'],['training','Training'],['historie','Historie'],['stats','Statistieken']].map(([k,l])=>`<button data-a="tab" data-w="${k}" ${tab===k?'aria-current="page"':''}>${l}</button>`).join('')}</nav>`;
-    if(a)x+=`<div class="verder"><span>${a.type==='wedstrijd'?h(a.spelers.join(' – ')):TRAINING[a.soort].naam} is nog bezig</span><button class="hoofd" data-a="verder">Verder</button></div>`;
+    x=`<header class="top"><h1>Darts</h1><nav aria-label="Onderdelen">${[['wedstrijd','Wedstrijd'],['training','Training'],['historie','Historie'],['stats','Statistieken']].map(([k,l])=>`<button data-a="tab" data-w="${k}" ${tab===k?'aria-current="page"':''}>${l}</button>`).join('')}</nav></header>`;
+    if(a)x+=`<div class="verder smalvorm"><span>${a.type==='wedstrijd'?h(a.spelers.join(' – ')):TRAINING[a.soort].naam} is nog bezig</span><button class="hoofd" data-a="verder">Verder</button></div>`;
     x+={wedstrijd:opzetScherm,training:trainKeuze,historie:historieScherm,stats:statsScherm}[tab]();
   }
   if(opslagFout)x=`<p class="melding" role="alert">Opslaan lukt niet in deze browser. Gebruik geen privévenster en maak ruimte vrij, anders ben je deze gegevens kwijt.</p>`+x;
@@ -333,21 +401,22 @@ function teken(){
 }
 function opzetScherm(){
   const o=opzet;
-  return `<form id="opzet" class="smalvorm"><fieldset><legend>Spelers</legend>
-  <datalist id="namen">${db.namen.map(n=>`<option value="${h(n)}">`).join('')}</datalist>
-  ${o.spelers.map((n,i)=>`<div class="rij"><input data-speler="${i}" list="namen" autocomplete="off" maxlength="24" aria-label="Speler ${i+1}" placeholder="Speler ${i+1}" value="${h(n)}">${o.spelers.length>1?`<button type="button" data-a="spelerweg" data-w="${i}" aria-label="Speler ${i+1} verwijderen">✕</button>`:''}</div>`).join('')}
-  <div class="keuze">${o.spelers.length<maxSpelers(o)?'<button type="button" data-a="spelerbij">Speler toevoegen</button>':''}${o.spelers.length>1?'<button type="button" data-a="wissel">Volgorde wisselen</button>':''}</div>
-  <p class="zacht">De bovenste speler begint.</p></fieldset>
-  <fieldset><legend>Spel</legend>${knopRij('spel',[['x01','301 / 501 / 701'],['cricket','Cricket'],['killer','Killer'],['halve','Halve it']],o.spel)}</fieldset>
-  ${isX01(o)?`<fieldset><legend>Startscore</legend>${knopRij('start',[[301,301],[501,501],[701,701]],o.start)}</fieldset>`
-    :o.spel==='killer'?`<p class="zacht">Iedereen krijgt een willekeurig getal. Raak je eigen dubbel om killer te worden, gooi daarna op de dubbels van de anderen. Wie als laatste levens over heeft, wint.</p><fieldset><legend>Levens</legend>${knopRij('levens',[[3,3],[5,5],[7,7]],o.levens)}</fieldset><label class="check"><input type="checkbox" data-veld="eigen" ${o.eigen?'checked':''}>Raakt een killer zijn eigen dubbel, dan kost dat een leven</label>`
-    :o.spel==='halve'?`<p class="zacht">Je begint met 40 punten en gooit negen rondes: 15, 16, elke dubbel, 17, 18, elke triple, 19, 20 en bull. Rake pijlen tellen op. Mis je een hele ronde, dan halveert je score.</p>`
-    :`<fieldset><legend>Puntentelling</legend>${knopRij('telling',Object.entries(TELLING).map(([k,v])=>[k,v[0]]),o.telling)}<p class="zacht">${TELLING[o.telling][1]}</p></fieldset>`}
-  ${isGroep(o)?'':`<div class="twee"><label class="veld"><span>Legs om te winnen</span><select data-veld="legs">${[...Array(15)].map((_,i)=>`<option ${o.legs===i+1?'selected':''}>${i+1}</option>`)}</select></label>
-  <label class="veld"><span>Sets om te winnen</span><select data-veld="sets">${[...Array(7)].map((_,i)=>`<option value="${i+1}" ${o.sets===i+1?'selected':''}>${i?i+1:'Geen sets'}</option>`)}</select></label></div>`}
-  ${isX01(o)?`<label class="check"><input type="checkbox" data-veld="dubbel" ${o.dubbel?'checked':''}>Uitgooien op een dubbel</label>
-  <label class="check"><input type="checkbox" data-veld="vraagDubbel" ${o.vraagDubbel?'checked':''} ${o.dubbel?'':'disabled'}>Checkoutpercentage bijhouden (vraagt om pijlen op dubbel)</label>`:''}
-  <p class="melding" role="alert">${h(melding)}</p>
+  const SPELLEN=[['x01','301 / 501 / 701','De klassieker, met legs en sets'],['cricket','Cricket','20 tot 15 en bull dicht'],['killer','Killer','Pak elkaars levens af'],['halve','Halve it','Mis je alles, dan halveer je'],['klok','Rondje klok','Van 1 naar bull, wie is er eerst']];
+  const opties=o.spel==='killer'?`<fieldset><legend>Levens</legend>${knopRij('levens',[[3,3],[5,5],[7,7]],o.levens)}<p class="zacht">Iedereen krijgt een willekeurig getal. Raak je eigen dubbel om killer te worden, gooi daarna op de dubbels van de anderen. Wie als laatste levens over heeft, wint.</p><label class="check"><input type="checkbox" data-veld="eigen" ${o.eigen?'checked':''}>Raakt een killer de eigen dubbel, dan kost dat een leven</label></fieldset>`
+    :o.spel==='halve'?`<p class="zacht" style="margin:0 0 28px">Je begint met 40 punten en gooit negen rondes: 15, 16, elke dubbel, 17, 18, elke triple, 19, 20 en bull. Rake pijlen tellen op. Mis je een hele ronde, dan halveert je score.</p>`
+    :o.spel==='klok'?`<fieldset><legend>Telling</legend>${knopRij('sprongen',[[0,'Gewoon'],[1,'Met sprongen']],+o.sprongen)}<p class="zacht">${o.sprongen?'Een dubbel telt voor twee getallen, een triple voor drie: na T4 ga je door naar 7. ':'Elke treffer brengt je één getal verder. '}Je eindigt op bull en wie daar als eerste raak gooit, wint.</p></fieldset>`
+    :o.spel==='cricket'?`<fieldset><legend>Puntentelling</legend>${knopRij('telling',Object.entries(TELLING).map(([k,v])=>[k,v[0]]),o.telling)}<p class="zacht">${TELLING[o.telling][1]}</p></fieldset>`
+    :`<fieldset><legend>Startscore</legend>${knopRij('start',[[301,301],[501,501],[701,701]],o.start)}</fieldset>`;
+  return `<form id="opzet" class="kaart smalvorm"><fieldset><legend>Spel</legend><div class="tegels">${SPELLEN.map(([k,l,u])=>`<button type="button" data-a="spel" data-w="${k}" aria-pressed="${k===o.spel}">${l}<small>${u}</small></button>`).join('')}</div></fieldset>
+  ${opties}
+  ${isGroep(o)?'':`<div class="twee"><label class="veld"><span>Sets om te winnen</span><select data-veld="sets">${[...Array(7)].map((_,i)=>`<option value="${i+1}" ${o.sets===i+1?'selected':''}>${i?i+1+' sets':'Geen sets'}</option>`)}</select></label>
+  <label class="veld"><span>Legs om te winnen</span><select data-veld="legs">${[...Array(15)].map((_,i)=>`<option value="${i+1}" ${o.legs===i+1?'selected':''}>${i+1} ${i?'legs':'leg'}</option>`)}</select></label></div>`}
+  <fieldset><legend>Spelers</legend><datalist id="namen">${db.namen.map(n=>`<option value="${h(n)}">`).join('')}</datalist>
+  ${o.spelers.map((n,i)=>`<div class="speler"><label><span>Speler ${i+1}${i||o.spelers.length<2?'':' (begint)'}</span><input data-speler="${i}" list="namen" autocomplete="off" maxlength="24" value="${h(n)}"></label>${o.spelers.length>1?`<button type="button" data-a="spelerweg" data-w="${i}" aria-label="Speler ${i+1} verwijderen"></button>`:''}</div>`).join('')}
+  <div class="links">${o.spelers.length<maxSpelers(o)?'<button type="button" data-a="spelerbij">+ Speler toevoegen</button>':''}${o.spelers.length>1?'<button type="button" data-a="wissel">Volgorde wisselen</button>':''}</div></fieldset>
+  ${isX01(o)?`<fieldset><label class="check"><input type="checkbox" data-veld="dubbel" ${o.dubbel?'checked':''}>Uitgooien op een dubbel</label>
+  <label class="check"><input type="checkbox" data-veld="vraagDubbel" ${o.vraagDubbel?'checked':''} ${o.dubbel?'':'disabled'}>Checkoutpercentage bijhouden (vraagt om pijlen op dubbel)</label></fieldset>`:''}
+  ${melding?`<p class="melding" role="alert">${h(melding)}</p>`:''}
   <button class="hoofd breed">Start wedstrijd</button></form>`;
 }
 const spelerStats=(m,S)=>{
@@ -366,18 +435,21 @@ const legTabel=(m,S)=>{const p=S.potjes.filter(q=>q.winnaar!==null);if(!p.length
   return `<h2>Legs</h2><div class="tabel"><table class="dt"><thead><tr><th>Leg</th><th>Winnaar</th><th>Pijlen</th><th>Uitgooi</th>${m.spelers.map(n=>`<th>Gem. ${h(n)}</th>`).join('')}</tr></thead><tbody>${p.map(q=>`<tr><td>${m.sets>1?q.set+'.':''}${q.leg}</td><td>${h(m.spelers[q.winnaar])}</td><td>${q.pijlen}</td><td>${q.uit}</td>${q.beurten.map(b=>`<td>${gem(b.reduce((a,v)=>a+v.s,0),b.reduce((a,v)=>a+v.d,0))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`};
 function strook(m,S){
   const pot=S.potjes[S.potjes.length-1];
+  if(m.spelers.length<3)return `<div class="duo scorebord ${m.spelers.length<2?'een':''}">${m.spelers.map((n,i)=>{const t=S.st[i],l=pot.beurten[i].at(-1),nu=S.beurt===i&&S.winnaar===null;
+    return `<div class="${nu?'aan':''}"><div class="cijfer">${S.rest[i]}</div><div class="naam">${S.starter===i&&m.spelers.length>1?'<i class="begin" role="img" aria-label="begon deze leg"></i>':''}${h(n)}${nu?'<i class="stip" role="img" aria-label="is aan de beurt"></i>':''}</div><small>Gem. ${gem(t.punten,t.pijlen)}</small><small>${l?'Laatste '+(l.bust?'bust':l.s):'Nog niet gegooid'}</small></div>`}).join('')}
+    <div class="tel" ${m.spelers.length<2?'style="grid-template-columns:1fr"':''}>${m.spelers.map((_,i)=>`<span>${m.sets>1?`<span class="s">Sets<b>${S.sets[i]}</b></span>`:''}<span>Legs<b>${S.legs[i]}</b></span></span>`).join('')}</div></div>`;
   return `<table class="strook"><thead><tr><th>${m.start}</th>${m.sets>1?'<th class="kl">Sets</th>':''}<th class="kl">Legs</th><th class="gr">Rest</th></tr></thead><tbody>${m.spelers.map((n,i)=>{
     const t=S.st[i],l=pot.beurten[i][pot.beurten[i].length-1];
     return `<tr class="${S.beurt===i&&S.winnaar===null?'aan':''}"><td class="nm"><b>${S.starter===i&&m.spelers.length>1?'<i class="begin" role="img" aria-label="begon deze leg"></i>':''}${h(n)}</b><small>Gem. ${gem(t.punten,t.pijlen)}${l?' · <i class="lt">laatste </i>'+(l.bust?'bust':l.s):''}</small></td>${m.sets>1?`<td class="st">${S.sets[i]}</td>`:''}<td class="lg">${S.legs[i]}</td><td class="rs">${S.rest[i]}</td></tr>`}).join('')}</tbody></table>`;
 }
 const toetsen=(bust)=>`<div class="toets">${[1,2,3,4,5,6,7,8,9].map(c=>`<button data-a="cijfer" data-w="${c}">${c}</button>`).join('')}${bust?'<button class="bust" data-a="bust">Bust</button>':'<button data-a="wis" aria-label="Cijfer wissen">⌫</button>'}<button data-a="cijfer" data-w="0">0</button><button class="ok" data-a="ok">OK</button></div>`;
-const invoerVak=()=>`<div class="invoer"><button data-a="terug">Vorige<br>terug</button><output class="${invoer?'':'leeg'}" aria-label="Ingevoerde score">${invoer||'Score van 3 pijlen'}</output><button data-a="wis" aria-label="Cijfer wissen">⌫</button></div>`;
+const invoerVak=()=>`<div class="invoer"><button data-a="terug" aria-label="Vorige beurt terug">Terug</button><output class="${invoer?'':melding?'melding':'leeg'}" aria-live="polite">${invoer||h(melding)||'Score van 3 pijlen'}</output><button data-a="wis" aria-label="Cijfer wissen">⌫</button></div>`;
 function wedstrijdScherm(m){
   const S=speel(m),p=S.beurt,r=advies(S.rest[p],m.dubbel);
   const set=(m.sets>1?`Set ${S.setNr+1}, `:'')+`leg ${S.legNr+1}`;
   let inv;
   if(vraag)inv=`<div class="vraag" role="group"><p>${vraag.tekst}</p><div class="keuze">${vraag.opties.map(o=>`<button data-a="antwoord" data-w="${o}">${o}</button>`).join('')}</div></div><button class="stil" data-a="annuleer">Score aanpassen</button>`;
-  else inv=invoerVak()+`<p class="melding" role="alert">${h(melding)}</p><div class="snel">${[26,41,45,60,81,85,95,100,140,180].map(s=>`<button data-a="snel" data-w="${s}">${s}</button>`).join('')}</div>${toetsen(true)}`;
+  else inv=invoerVak()+`<div class="snel">${[26,41,45,60,81,85,95,100,140,180].map(s=>`<button class="${[26,45,60,100,140].includes(s)?'':'extra'}" data-a="snel" data-w="${s}">${s}</button>`).join('')}</div>${toetsen(true)}`;
   return `<div class="balk"><button class="stil" data-a="uitspel">‹ Menu</button><strong>${set[0].toUpperCase()+set.slice(1)}</strong><button class="stil" data-a="stop">${wisZeker?'Zeker weten?':'Stoppen'}</button></div>
   <div class="speel"><section>${strook(m,S)}${r?`<div class="uitgooi"><em>Uitgooi</em>${r.map(t=>`<span>${t}</span>`).join('')}</div>`:`<div class="uitgooi leeg">${S.rest[p]<=(m.dubbel?170:180)?'Geen uitgooi met 3 pijlen':h(m.spelers[p])+' gooit'}</div>`}${inv}</section>
   <section><h2>Beurten</h2>${beurtTabel(m,S.potjes[S.potjes.length-1],true)}<h2>Statistieken</h2>${spelerStats(m,S)}${legTabel(m,S)}</section></div>`;
@@ -425,8 +497,17 @@ function halveScherm(m){
     :`<div class="raak ${d===25?'t':'drie'}">${d===25?knop(25,1,'25','goed')+knop(25,2,'50','goed'):knop(d,1,'Enkel','goed')+knop(d,2,'Dubbel','goed')+knop(d,3,'Triple','goed')}</div>`;
   return `${kopBalk(extra?'Beslissing op bull':`Ronde ${S.ronde+1} van ${RONDES.length}`)}<div class="speel"><section><div class="doel"><p><b>${h(m.spelers[p])}</b> gooit op</p><div class="groot half">${doelTekst(d)}</div><p>${S.punten[p]} punten${extra?'':`, bij drie keer mis ${Math.ceil(S.punten[p]/2)}`}</p></div>
   ${pijlVakken(b)}${inv}${pijlKnoppen(m,S)}
-  <h2>Stand</h2><table class="strook cr"><tbody>${m.spelers.map((n,i)=>`<tr class="${i===p?'aan':''}"><td class="nm"><b>${h(n)}</b></td><td class="rs gr">${S.punten[i]}</td></tr>`).join('')}</tbody></table></section>
+  <h2>Stand</h2><table class="strook cr"><colgroup><col><col class="gr"></colgroup><tbody>${m.spelers.map((n,i)=>`<tr class="${i===p?'aan':''}"><td class="nm"><b>${h(n)}</b></td><td class="rs gr">${S.punten[i]}</td></tr>`).join('')}</tbody></table></section>
   <section><h2>Rondes</h2>${halveRondes(m,S)}<h2>Statistieken</h2>${halveStats(m,S)}</section></div>`;
+}
+const klokStats=(m,S)=>groepTabel(m,S,[['Gehaald',(t,i)=>S.pos[i]+' / 21'],['Raak',t=>pct(t.raak,t.pijlen)],['Pijlen',t=>t.pijlen],...(m.sprongen?[['Dubbels',t=>t.dubbels],['Triples',t=>t.triples]]:[])]);
+function klokScherm(m){
+  const S=speel(m),p=S.beurt,i=S.pos[p],b=S.pijl?S.log.at(-1).w:[],naar=n=>String(doelNaam(Math.min(20,i+n))).toLowerCase();
+  const knop=(n,l,k)=>`<button class="goed" data-a="pijl" data-w="${i+1}x${n}">${l}<small>${k}</small></button>`;
+  return `${kopBalk(spelNaam(m))}<div class="speel"><section><div class="doel"><p><b>${h(m.spelers[p])}</b> gooit op</p><div class="groot">${doelNaam(i)}</div></div>
+  ${pijlVakken(b)}<div class="raak ${m.sprongen&&i<20?'drie':'enkel'}">${i===20?knop(1,'Raak','25 of 50'):m.sprongen?knop(1,'Enkel','naar '+naar(1))+knop(2,'Dubbel','naar '+naar(2))+knop(3,'Triple','naar '+naar(3)):knop(1,'Raak','naar '+naar(1))}</div>${pijlKnoppen(m,S)}
+  <h2>Stand</h2><div class="stand">${m.spelers.map((n,k)=>`<div class="${k===p?'aan':''}"><b>${h(n)}</b><strong>${doelNaam(S.pos[k])}</strong><progress max="21" value="${S.pos[k]}" aria-label="${S.pos[k]} van 21 gehaald"></progress></div>`).join('')}</div></section>
+  <section><h2>Statistieken</h2>${klokStats(m,S)}<h2>Beurten</h2>${killerBeurten(m,S,true)}</section></div>`;
 }
 function verwerk(s){
   const m=db.actief,S=speel(m),r=S.rest[S.beurt],na=r-s,min=minPijlen(r,m.dubbel);
@@ -454,14 +535,14 @@ function trainKeuze(){
 }
 let vrijOpen=false;
 const vandaag=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
-const vrijForm=()=>`<form id="vrij" class="smalvorm"><h2>Vrije training</h2><div class="twee"><label class="veld"><span>Datum</span><input type="date" name="datum" required value="${vandaag()}"></label><label class="veld"><span>Minuten</span><input type="number" inputmode="numeric" name="min" min="1" max="1440" required></label></div><label class="veld"><span>Wat heb je geoefend?</span><input name="notitie" maxlength="300"></label><button class="hoofd breed">Training opslaan</button></form>`;
+const vrijForm=()=>`<form id="vrij" class="kaart smalvorm" style="margin-top:20px"><h2 style="margin-top:0">Vrije training</h2><div class="twee"><label class="veld"><span>Datum</span><input type="date" name="datum" required value="${vandaag()}"></label><label class="veld"><span>Minuten</span><input type="number" inputmode="numeric" name="min" min="1" max="1440" required></label></div><label class="veld"><span>Wat heb je geoefend?</span><input name="notitie" maxlength="300"></label><button class="hoofd breed" style="margin-top:24px">Training opslaan</button></form>`;
 const trainingen=k=>db.historie.filter(x=>x.type==='training'&&x.soort===k);
 function besteVan(k){if(TRAINING[k].hoger===null)return'';const r=trainingen(k).map(train);if(!r.length)return'';return r.reduce((a,b)=>(TRAINING[k].hoger?b.waarde>a.waarde:b.waarde<a.waarde)?b:a).tekst}
 const doelNaam=i=>i>=20?'Bull':i+1;
 function trainScherm(t){
   const r=train(t),T=TRAINING[t.soort];let x='';
   const raak=`<div class="raak">${[0,1,2,3].map(n=>`<button class="${n?'goed':''}" data-a="hit" data-w="${n}">${n}</button>`).join('')}</div><p class="zacht">Aantal pijlen raak in deze beurt</p>`;
-  if(t.soort==='score')x=`<div class="doel"><p>Beurt ${t.beurten.length+1} van 10</p><div class="groot">${r.som}</div><p>Gemiddeld ${r.tekst}</p></div>${invoerVak()}<p class="melding" role="alert">${h(melding)}</p>${toetsen(false)}`;
+  if(t.soort==='score')x=`<div class="doel"><p>Beurt ${t.beurten.length+1} van 10</p><div class="groot">${r.som}</div><p>Gemiddeld ${r.tekst}</p></div>${invoerVak()}${toetsen(false)}`;
   if(t.soort==='dubbel')x=`${t.beurten.length?'':`<label class="veld"><span>Dubbel</span><select data-veld="doel">${[...Array(21)].map((_,i)=>`<option value="${i+1}" ${t.doel===i+1?'selected':''}>${i===20?'Bull':'D'+(i+1)}</option>`)}</select></label>`}<div class="doel"><p>Gooi op</p><div class="groot">${t.doel===21?'Bull':'D'+t.doel}</div><p>${r.som} van ${t.beurten.length*3} raak, ${r.tekst}</p></div>${raak}<button class="hoofd breed" data-a="klaar" ${t.beurten.length?'':'disabled'}>Training opslaan</button>`;
   if(t.soort==='bob')x=`<div class="doel"><p>Gooi op</p><div class="groot">${r.i===20?'Bull':'D'+(r.i+1)}</div><p>Stand: ${r.som} punten</p></div>${raak}`;
   if(t.soort==='klok')x=`<div class="doel"><p>Gooi op</p><div class="groot">${doelNaam(r.i)}</div><p>${t.beurten.length} pijlen gegooid</p></div><div class="raak t"><button data-a="hit" data-w="0">Mis</button><button class="goed" data-a="hit" data-w="1">Raak</button></div>`;
@@ -481,7 +562,7 @@ function detailScherm(id){
   const x=db.historie.find(q=>q.id===id);if(!x){detail=null;return''}
   let b;
   if(x.type==='wedstrijd'){const S=speel(x);
-    b=`<h1>${x.spelers.length>1?h(x.spelers[S.winnaar])+' wint':h(x.spelers[0])+' is klaar'}</h1><p class="zacht">${datum(x.datum)} · ${spelNaam(x)} ${isGroep(x)?'':'· '+(x.sets>1?`first to ${x.sets} sets, ${x.legs} legs per set`:`first to ${x.legs} legs`)}</p>${x.spel==='killer'?'':`<p class="groot">${h(uitslag(x,S))}</p>`}<div class="speel"><section><h2>Statistieken</h2>${x.spel==='killer'?killerStats(x,S):x.spel==='halve'?halveStats(x,S):isX01(x)?spelerStats(x,S)+legTabel(x,S):cricketStats(x,S)+cricketLegs(x,S)}</section><section><h2>${x.spel==='halve'?'Rondes':'Beurten'}</h2>${x.spel==='killer'?killerBeurten(x,S):x.spel==='halve'?halveRondes(x,S):S.potjes.map((q,i)=>`<details ${i===S.potjes.length-1?'open':''}><summary style="padding:12px 0;cursor:pointer">${x.sets>1?'Set '+q.set+', l':'L'}eg ${q.leg}: ${h(x.spelers[q.winnaar])}</summary>${isX01(x)?beurtTabel(x,q):cricketBeurten(x,q)}</details>`).join('')}</section></div>`;
+    b=`<h1>${x.spelers.length>1?h(x.spelers[S.winnaar])+' wint':h(x.spelers[0])+' is klaar'}</h1><p class="zacht">${datum(x.datum)} · ${spelNaam(x)} ${isGroep(x)?'':'· '+(x.sets>1?`first to ${x.sets} sets, ${x.legs} legs per set`:`first to ${x.legs} legs`)}</p>${['killer','klok'].includes(x.spel)?'':`<p class="groot">${h(uitslag(x,S))}</p>`}<div class="speel"><section><h2>Statistieken</h2>${x.spel==='klok'?klokStats(x,S):x.spel==='killer'?killerStats(x,S):x.spel==='halve'?halveStats(x,S):isX01(x)?spelerStats(x,S)+legTabel(x,S):cricketStats(x,S)+cricketLegs(x,S)}</section><section><h2>${x.spel==='halve'?'Rondes':'Beurten'}</h2>${x.spel==='killer'||x.spel==='klok'?killerBeurten(x,S):x.spel==='halve'?halveRondes(x,S):S.potjes.map((q,i)=>`<details ${i===S.potjes.length-1?'open':''}><summary>${x.sets>1?'Set '+q.set+', l':'L'}eg ${q.leg}: ${h(x.spelers[q.winnaar])}</summary>${isX01(x)?beurtTabel(x,q):cricketBeurten(x,q)}</details>`).join('')}</section></div>`;
   }else{const r=train(x);
     b=`<h1>${TRAINING[x.soort].naam}</h1><p class="zacht">${datum(x.datum)}</p><p class="groot">${r.tekst}</p><p>${r.af?'Af op '+(r.i===21?'bull':'D'+r.i)+'.':''} ${x.soort==='klokplus'?`Pijlen, met ${r.d}× dubbel en ${r.t}× triple.`:''} ${x.notitie?h(x.notitie):''}</p>`+
     (x.beurten.length&&!x.soort.startsWith('klok')?`<div class="tabel"><table class="dt"><thead><tr><th>Beurt</th><th>${x.soort==='score'?'Score':'Raak'}</th></tr></thead><tbody>${x.beurten.map((v,i)=>`<tr><td>${x.soort==='bob'?(i===20?'Bull':'D'+(i+1)):i+1}</td><td>${v}</td></tr>`).join('')}</tbody></table></div>`:'')}
@@ -498,14 +579,14 @@ function statsScherm(){
     const R=[['Gewonnen wedstrijden',echt.filter(r=>r.S.winnaar===r.i).length+' van '+echt.length],['Legs gewonnen',som('legs')],['Gemiddelde',gem(som('punten'),som('pijlen'))],['Eerste 9 pijlen',gem(som('f9p'),som('f9d'))],['Checkout',pct(cs('dubbelR'),cs('dubbelP'))],['Hoogste uitgooi',max('hoogUit')||'–'],['Beste leg 501',bl.length?Math.min(...bl)+' pijlen':'–'],['180',som('c180')],['140+',som('c140')],['100+',som('c100')]];
     const ci=cr.filter(m=>m.spelers.includes(statSpeler)).map(m=>{const S=speel(m),i=m.spelers.indexOf(statSpeler);return{m,S,i,t:S.st[i]}}),cSom=k=>ci.reduce((a,q)=>a+q.t[k],0),cE=ci.filter(q=>q.m.spelers.length>1);
     x+=`<label class="veld smalvorm"><span>Speler</span><select data-veld="statspeler">${namen.map(n=>`<option ${n===statSpeler?'selected':''}>${h(n)}</option>`)}</select></label>`;
-    if(rijen.length)x+=`<div class="speel"><section><h2>301 / 501 / 701</h2><table class="dt"><tbody>${R.map(([l,v])=>`<tr><th scope="row">${l}</th><td>${v}</td></tr>`).join('')}</tbody></table></section>
+    if(rijen.length)x+=`<div class="speel"><section><h2>301 / 501 / 701</h2><div class="tabel"><table class="dt"><tbody>${R.map(([l,v])=>`<tr><th scope="row">${l}</th><td>${v}</td></tr>`).join('')}</tbody></table></div></section>
     <section><h2>Laatste wedstrijden</h2><div class="tabel"><table class="dt"><thead><tr><th>Datum</th><th>Uitslag</th><th>Gem.</th><th>Eerste 9</th><th>Checkout</th></tr></thead><tbody>${rijen.slice(0,10).map(r=>`<tr><td>${datum(r.m.datum)}</td><td>${h(uitslag(r.m,r.S))}</td><td>${gem(r.t.punten,r.t.pijlen)}</td><td>${gem(r.t.f9p,r.t.f9d)}</td><td>${r.m.vraagDubbel&&r.m.dubbel?pct(r.t.dubbelR,r.t.dubbelP):'–'}</td></tr>`).join('')}</tbody></table></div></section></div>`;
-    if(ci.length)x+=`<div class="speel"><section><h2>Cricket</h2><table class="dt"><tbody>${[['Gewonnen wedstrijden',cE.filter(q=>q.S.winnaar===q.i).length+' van '+cE.length],['Legs gewonnen',cSom('legs')],['Merken per beurt',mpr({merken:cSom('merken'),pijlen:cSom('pijlen')})],['Meeste in een beurt',Math.max(...ci.map(q=>q.t.besteBeurt))],['Triples',cSom('triples')],['Bulls',cSom('bulls')]].map(([l,v])=>`<tr><th scope="row">${l}</th><td>${v}</td></tr>`).join('')}</tbody></table></section>
+    if(ci.length)x+=`<div class="speel"><section><h2>Cricket</h2><div class="tabel"><table class="dt"><tbody>${[['Gewonnen wedstrijden',cE.filter(q=>q.S.winnaar===q.i).length+' van '+cE.length],['Legs gewonnen',cSom('legs')],['Merken per beurt',mpr({merken:cSom('merken'),pijlen:cSom('pijlen')})],['Meeste in een beurt',Math.max(...ci.map(q=>q.t.besteBeurt))],['Triples',cSom('triples')],['Bulls',cSom('bulls')]].map(([l,v])=>`<tr><th scope="row">${l}</th><td>${v}</td></tr>`).join('')}</tbody></table></div></section>
     <section><h2>Laatste cricketpotjes</h2><div class="tabel"><table class="dt"><thead><tr><th>Datum</th><th>Uitslag</th><th>MPR</th></tr></thead><tbody>${ci.slice(0,10).map(q=>`<tr><td>${datum(q.m.datum)}</td><td>${h(uitslag(q.m,q.S))}</td><td>${mpr(q.t)}</td></tr>`).join('')}</tbody></table></div></section></div>`;
   }
   if(namen.length){
-    const g=['killer','halve'].map(k=>{const l=alle.filter(m=>m.spel===k&&m.spelers.includes(statSpeler)).map(m=>{const S=speel(m),i=m.spelers.indexOf(statSpeler);return{m,S,i,t:S.st[i]}});return{k,l}}).filter(q=>q.l.length);
-    if(g.length)x+=`<h2>Killer en Halve it</h2><div class="tabel"><table class="dt"><thead><tr><th>Spel</th><th>Gespeeld</th><th>Gewonnen</th><th>Raak</th><th>Beste</th></tr></thead><tbody>${g.map(({k,l})=>`<tr><td>${spelNaam({spel:k})}</td><td>${l.length}</td><td>${l.filter(q=>q.m.spelers.length>1&&q.S.winnaar===q.i).length}</td><td>${pct(l.reduce((a,q)=>a+q.t.raak,0),l.reduce((a,q)=>a+q.t.pijlen,0))}</td><td>${k==='killer'?Math.max(...l.map(q=>q.t.afgepakt))+' afgepakt':Math.max(...l.map(q=>q.S.punten[q.i]))+' punten'}</td></tr>`).join('')}</tbody></table></div>`;
+    const g=[{spel:'killer'},{spel:'halve'},{spel:'klok'},{spel:'klok',sprongen:true}].map(k=>{const l=alle.filter(m=>m.spel===k.spel&&(k.spel!=='klok'||!!m.sprongen===!!k.sprongen)&&m.spelers.includes(statSpeler)).map(m=>{const S=speel(m),i=m.spelers.indexOf(statSpeler);return{m,S,i,t:S.st[i]}});return{k,l}}).filter(q=>q.l.length);
+    if(g.length)x+=`<h2>Andere spellen</h2><div class="tabel"><table class="dt"><thead><tr><th>Spel</th><th>Gespeeld</th><th>Gewonnen</th><th>Raak</th><th>Beste</th></tr></thead><tbody>${g.map(({k,l})=>`<tr><td>${spelNaam(k)}</td><td>${l.length}</td><td>${l.filter(q=>q.m.spelers.length>1&&q.S.winnaar===q.i).length}</td><td>${pct(l.reduce((a,q)=>a+q.t.raak,0),l.reduce((a,q)=>a+q.t.pijlen,0))}</td><td>${k.spel==='klok'?(q=>q.length?Math.min(...q.map(z=>z.t.pijlen))+' pijlen':'–')(l.filter(z=>z.S.winnaar===z.i)):k.spel==='killer'?Math.max(...l.map(q=>q.t.afgepakt))+' afgepakt':Math.max(...l.map(q=>q.S.punten[q.i]))+' punten'}</td></tr>`).join('')}</tbody></table></div>`;
   }
   const tr=Object.keys(TRAINING).filter(k=>trainingen(k).length);
   if(tr.length)x+=`<h2>Trainingen</h2><div class="tabel"><table class="dt"><thead><tr><th>Training</th><th>Keer</th><th>Laatste</th><th>Beste</th></tr></thead><tbody>${tr.map(k=>{const l=trainingen(k);return `<tr><td>${TRAINING[k].naam}</td><td>${l.length}</td><td>${train(l[0]).tekst}</td><td>${besteVan(k)||'–'}</td></tr>`}).join('')}</tbody></table></div>`;
@@ -516,7 +597,7 @@ function startTraining(k,doel){db.actief={id:nieuwId(),type:'training',soort:k,d
 function startWedstrijd(){
   const s=opzet.spelers.map((n,i)=>n.trim()||'Speler '+(i+1));
   if(new Set(s.map(n=>n.toLowerCase())).size<s.length){melding='Geef elke speler een eigen naam.';return teken()}
-  if(opzet.spel==='killer'&&s.length<2){melding='Killer speel je met minstens twee spelers.';return teken()}
+  if(['killer','klok'].includes(opzet.spel)&&s.length<2){melding='Dit spel speel je met minstens twee spelers.';return teken()}
   if(db.actief&&!mag())return;
   opzet.spelers=s;db.laatste={...opzet,spelers:[...s]};
   for(const n of s)if(!/^Speler \d$/.test(n)&&!db.namen.includes(n))db.namen.push(n);
@@ -533,16 +614,16 @@ const mag=()=>confirm('Er is nog een spel bezig. Dat stoppen en een nieuw spel b
 function hit(v){const t=db.actief;t.beurten.push(v);invoer='';melding='';if(train(t).klaar)afronden();else{bewaar();teken()}}
 const acties={
   tab(w){tab=w;teken()},verder(){tab='spel';teken()},uitspel(){tab=db.actief.type==='wedstrijd'?'wedstrijd':'training';vraag=null;invoer='';teken()},
-  start(w){opzet.start=+w;teken()},spel(w){opzet.spel=w;opzet.spelers.length=Math.min(opzet.spelers.length,maxSpelers(opzet));if(w==='killer'&&opzet.spelers.length<2)opzet.spelers.push('');melding='';teken()},levens(w){opzet.levens=+w;teken()},raak(w){gooi({x:+w})},telling(w){opzet.telling=w;teken()},
+  start(w){opzet.start=+w;teken()},spel(w){opzet.spel=w;opzet.spelers.length=Math.min(opzet.spelers.length,maxSpelers(opzet));if(['killer','klok'].includes(w)&&opzet.spelers.length<2)opzet.spelers.push('');melding='';teken()},levens(w){opzet.levens=+w;teken()},sprongen(w){opzet.sprongen=w==='1';teken()},raak(w){gooi({x:+w})},telling(w){opzet.telling=w;teken()},
   pijl(w){const[v,n]=w.split('x').map(Number);gooi(n?{v,m:n}:{m:0})},
   volgende(){const m=db.actief,over=3-speel(m).pijl;for(let i=0;i<over;i++)if(speel(m).winnaar===null)m.beurten.push({m:0});naPijl()},spelerbij(){opzet.spelers.push('');teken();document.querySelector(`[data-speler="${opzet.spelers.length-1}"]`).focus()},
   spelerweg(w){opzet.spelers.splice(w,1);teken()},wissel(){opzet.spelers.push(opzet.spelers.shift());teken()},
   cijfer(w){if(vraag)return;const n=(invoer==='0'?'':invoer)+w;if(+n<=180)invoer=n;melding='';teken()},
   wis(){invoer=invoer.slice(0,-1);teken()},snel(w){invoer=w;acties.ok()},
-  ok(){if(vraag)return;if(invoer===''){melding='Vul eerst een score in.';return teken()}
-    const s=+invoer;if(!geldig(s)){melding=s+' kun je niet gooien met drie pijlen.';invoer='';return teken()}
+  ok(){if(vraag)return;if(invoer===''){melding='Vul eerst een score in';return teken()}
+    const s=+invoer;if(!geldig(s)){melding=s+' kan niet met 3 pijlen';invoer='';return teken()}
     if(db.actief.type==='wedstrijd')verwerk(s);else hit(s)},
-  bust(){const m=db.actief,S=speel(m),r=S.rest[S.beurt];if(r>180){melding='Bust kan pas vanaf 180 of lager.';return teken()}leg({s:0,bust:true,d:3},r,minPijlen(r,m.dubbel))},
+  bust(){const m=db.actief,S=speel(m),r=S.rest[S.beurt];if(r>180){melding='Bust kan pas vanaf 180';return teken()}leg({s:0,bust:true,d:3},r,minPijlen(r,m.dubbel))},
   antwoord(w){const v=vraag;vraag=null;if(v.soort==='d'){v.e.d=+w;v.e.klaarD=1;leg(v.e,v.r,v.min)}else{v.e.q=+w;boek(v.e)}},
   annuleer(){vraag=null;invoer='';teken()},
   terug(){if(!db.actief.beurten.length)return;db.actief.beurten.pop();invoer='';melding='';bewaar();teken()},
@@ -550,7 +631,7 @@ const acties={
   train(w){if(w==='vrij'){vrijOpen=!vrijOpen;teken();if(vrijOpen)document.querySelector('[name=min]').focus();return}if(db.actief&&!mag())return;startTraining(w)},
   hit(w){hit(+w)},klaar(){afronden()},detail(w){detail=w;netKlaar=null;teken();scrollTo(0,0)},dicht(){detail=netKlaar=null;teken()},
   opnieuw(){const x=db.historie.find(q=>q.id===detail);if(db.actief&&!mag())return;netKlaar=null;if(x.type==='training')return startTraining(x.soort,x.doel);
-    db.actief=null;opzet={spelers:[...x.spelers.slice(1),x.spelers[0]],spel:x.spel||'x01',telling:x.telling||'normaal',levens:x.levens||3,eigen:x.eigen!==false,start:x.start,legs:isGroep(x)?opzet.legs:x.legs,sets:isGroep(x)?opzet.sets:x.sets,dubbel:x.dubbel,vraagDubbel:x.vraagDubbel};startWedstrijd()},
+    db.actief=null;opzet={spelers:[...x.spelers.slice(1),x.spelers[0]],spel:x.spel||'x01',telling:x.telling||'normaal',levens:x.levens||3,eigen:x.eigen!==false,sprongen:!!x.sprongen,start:x.start,legs:isGroep(x)?opzet.legs:x.legs,sets:isGroep(x)?opzet.sets:x.sets,dubbel:x.dubbel,vraagDubbel:x.vraagDubbel};startWedstrijd()},
   heropen(){const i=db.historie.findIndex(q=>q.id===detail),x=db.historie.splice(i,1)[0];x.beurten.pop();delete x.eind;db.actief=x;detail=netKlaar=null;tab='spel';bewaar();teken()},
   verwijder(){if(!wisZeker){wisZeker=true;return teken()}db.historie=db.historie.filter(q=>q.id!==detail);detail=netKlaar=null;wisZeker=false;bewaar();teken()},
   export(){const u=URL.createObjectURL(new Blob([JSON.stringify({app:'darts',versie:1,historie:db.historie,namen:db.namen})],{type:'application/json'}));const a=document.createElement('a');a.href=u;a.download='darts-backup-'+vandaag()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1e4)},
@@ -575,6 +656,7 @@ function schoon(x){
       const g={id:x.id,type:x.type,spel:x.spel,datum:x.datum,spelers:x.spelers.map(q=>String(q).slice(0,24)),start:getal(x.start,2,1001),legs:1,sets:1,dubbel:!!x.dubbel,vraagDubbel:!!x.vraagDubbel};
       if(x.spel==='killer'){if(n<2||!Array.isArray(x.getallen)||x.getallen.length!==n||new Set(x.getallen).size!==n)throw 0;
         Object.assign(g,{levens:getal(x.levens,1,7),eigen:!!x.eigen,getallen:x.getallen.map(v=>getal(v,1,20)),beurten:x.beurten.map(b=>b.x===undefined?{m:0}:{x:getal(b.x,0,n-1)})})}
+      else if(x.spel==='klok'){if(n<2)throw 0;g.sprongen=!!x.sprongen;g.beurten=x.beurten.map(b=>({m:getal(b.m,0,3)}))}
       else g.beurten=x.beurten.map(b=>{if(!b.m)return{m:0};const v=b.v===25?25:getal(b.v,1,20);return{v,m:getal(b.m,1,v===25?2:3)}});
       if(speel(g).winnaar===null)throw 0;return g}
     if(x.spel==='cricket'){if(!Object.hasOwn(TELLING,x.telling))throw 0;
