@@ -45,6 +45,17 @@ fieldset{border:0;padding:0;margin:16px 0;min-width:0}
 .twee{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .check{display:flex;gap:12px;align-items:center;min-height:44px}.check input{width:22px;height:22px;accent-color:var(--geel);flex:none}
 .breed{width:100%;min-height:54px;font-size:18px}
+/* cricketbord */
+.bord{width:100%;border-collapse:separate;border-spacing:4px;margin:0 -4px;width:calc(100% + 8px);table-layout:fixed}
+.bord thead th{font:600 13px/1.2 system-ui,sans-serif;color:var(--zacht);overflow:hidden}.bord thead .nu{color:var(--geel)}
+.bord tbody th{font:700 26px/1 var(--smal);background:var(--wit);color:var(--zwart);border-radius:3px}
+.bord tbody .bl{font-size:19px}.bord td{padding:0;text-align:center}.bord td button{width:100%;padding:0;min-height:42px;font:700 21px/1 var(--smal);background:var(--groen)}
+.bord .mk{background:var(--vlak);border-radius:3px}.bord .mk.nu{background:#4a4220}
+.mk svg{width:26px;height:26px;display:block;margin:auto;fill:none;stroke:var(--tekst);stroke-width:2.6;stroke-linecap:round}
+.bord .af th,.bord .af .mk{opacity:.4}.bord .af button{background:var(--vlak2);color:var(--zacht)}
+.pijlen{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:4px 0}
+.pijlen span{background:var(--wit);color:var(--zwart);font:700 23px/38px var(--smal);text-align:center;border-radius:3px}.pijlen .leeg{background:var(--vlak);color:var(--zacht);font-weight:400;font-size:17px}
+.onder{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:4px}.onder button{min-height:52px;padding:4px}
 /* scorestrook */
 .strook{border-collapse:collapse;width:100%;font-family:var(--smal);font-weight:700;table-layout:fixed}
 .strook th{font:600 13px/1 system-ui,sans-serif;color:var(--zacht);padding:0 0 5px;text-align:center}
@@ -93,6 +104,7 @@ table.dt{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
 .knoppen{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0}
 @media(max-width:560px){.lt{display:none}}
 @media(max-width:380px){.strook .gr{width:92px}.strook .kl{width:38px}.strook .rs{font-size:40px}}
+@media(max-width:859px){.strook.cr td{height:46px}.strook.cr .rs{font-size:34px}}
 @media(max-height:700px){.strook td{height:50px}.strook .rs{font-size:38px}}
 @media(min-width:860px){.speel{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:32px}.strook td{height:78px}.strook .nm{font-size:32px}.strook .rs{font-size:62px}.strook .gr{width:150px}.strook .kl{width:62px}.speel h2:first-child{margin-top:0}}
 </style>
@@ -128,7 +140,16 @@ const minPijlen=(rest,dubbel)=>{const r=route(rest,3,dubbel);return r?r.length:n
 const ONMOGELIJK=new Set([163,166,169,172,173,175,176,178,179]);
 const geldig=s=>Number.isInteger(s)&&s>=0&&s<=180&&!ONMOGELIJK.has(s);
 
+// Boekt een gewonnen leg; geeft true terug als daarmee de wedstrijd klaar is.
+function legGewonnen(S,m,p){
+  S.legs[p]++;S.legNr++;
+  if(S.legs[p]>=m.legs){S.sets[p]++;
+    if(S.sets[p]>=m.sets){S.winnaar=p;return true}
+    S.legs=m.spelers.map(()=>0);S.setNr++;S.legNr=0}
+  return false;
+}
 function speel(m){
+  if(m.spel==='cricket')return speelCricket(m);
   const n=m.spelers.length,nul=()=>m.spelers.map(()=>0);
   const S={rest:m.spelers.map(()=>m.start),legs:nul(),sets:nul(),beurt:0,starter:0,setNr:0,legNr:0,winnaar:null,potjes:[],
     st:m.spelers.map(()=>({punten:0,pijlen:0,f9p:0,f9d:0,c60:0,c100:0,c140:0,c180:0,hoog:0,hoogUit:0,besteLeg:0,legs:0,dubbelP:0,dubbelR:0}))};
@@ -145,15 +166,53 @@ function speel(m){
     if(S.rest[p]===0){
       const pijlen=bt.reduce((a,b)=>a+b.d,0);
       t.dubbelR++;t.legs++;t.hoogUit=Math.max(t.hoogUit,punten);t.besteLeg=t.besteLeg?Math.min(t.besteLeg,pijlen):pijlen;
-      pot.winnaar=p;pot.pijlen=pijlen;pot.uit=punten;S.legs[p]++;S.legNr++;
-      if(S.legs[p]>=m.legs){S.sets[p]++;
-        if(S.sets[p]>=m.sets){S.winnaar=p;break}
-        S.legs=nul();S.setNr++;S.legNr=0}
+      pot.winnaar=p;pot.pijlen=pijlen;pot.uit=punten;
+      if(legGewonnen(S,m,p))break;
       nieuw();
     }else S.beurt=(p+1)%n;
   }
   return S;
 }
+// Cricket: elke beurt is hier één pijl, {v: vak 15-20 of 25, m: merken 1-3} of {m:0} voor mis.
+const VAKKEN=[20,19,18,17,16,15,25];
+const TELLING={normaal:['Normaal','Extra treffers op een vak dat jij dicht hebt en een ander niet, leveren jou punten op. Alles dicht en de meeste punten wint.'],
+  omgekeerd:['Cut-throat','Extra treffers geven strafpunten aan iedereen die dat vak nog open heeft. Alles dicht en de minste punten wint.'],
+  geen:['Zonder punten','Wie als eerste alle vakken dicht heeft, wint.']};
+const pijlNaam=e=>!e.m?'–':e.v===25?(e.m===2?'Bull':'25'):['','','D','T'][e.m]+e.v;
+function speelCricket(m){
+  const n=m.spelers.length,nul=()=>m.spelers.map(()=>0);
+  const S={legs:nul(),sets:nul(),beurt:0,starter:0,setNr:0,legNr:0,winnaar:null,potjes:[],pijl:0,
+    st:m.spelers.map(()=>({merken:0,pijlen:0,triples:0,bulls:0,besteBeurt:0,besteLeg:0,legs:0}))};
+  const nieuw=()=>{S.starter=S.beurt=(S.setNr+S.legNr)%n;S.pijl=0;S.punten=nul();S.dicht=m.spelers.map(()=>Object.fromEntries(VAKKEN.map(v=>[v,0])));
+    S.potjes.push({set:S.setNr+1,leg:S.legNr+1,starter:S.starter,beurten:m.spelers.map(()=>[]),winnaar:null})};
+  nieuw();
+  for(const e of m.beurten){
+    const p=S.beurt,t=S.st[p],pot=S.potjes[S.potjes.length-1],bt=pot.beurten[p];
+    if(!S.pijl)bt.push({w:[],m:0});
+    const b=bt[bt.length-1];b.w.push(pijlNaam(e));t.pijlen++;
+    if(e.m){
+      const nodig=Math.min(e.m,3-S.dicht[p][e.v]),over=e.m-nodig;S.dicht[p][e.v]+=nodig;
+      const open=m.spelers.map((_,i)=>i).filter(i=>i!==p&&S.dicht[i][e.v]<3);
+      let tel=nodig;
+      if(over&&open.length&&m.telling!=='geen'){tel+=over;
+        if(m.telling==='omgekeerd')for(const i of open)S.punten[i]+=over*e.v;else S.punten[p]+=over*e.v}
+      t.merken+=tel;b.m+=tel;t.besteBeurt=Math.max(t.besteBeurt,b.m);
+      if(e.v===25)t.bulls++;else if(e.m===3)t.triples++;
+    }
+    b.p=S.punten[p];
+    const ander=S.punten.filter((_,i)=>i!==p);
+    if(VAKKEN.every(v=>S.dicht[p][v]===3)&&(m.telling==='geen'||ander.every(x=>m.telling==='omgekeerd'?S.punten[p]<=x:S.punten[p]>=x))){
+      const pijlen=bt.reduce((a,q)=>a+q.w.length,0);
+      t.legs++;t.besteLeg=t.besteLeg?Math.min(t.besteLeg,pijlen):pijlen;
+      pot.winnaar=p;pot.pijlen=pijlen;pot.punten=[...S.punten];
+      if(legGewonnen(S,m,p))break;
+      nieuw();
+    }else if(++S.pijl===3){S.pijl=0;S.beurt=(p+1)%n}
+  }
+  return S;
+}
+const isX01=m=>m.spel!=='cricket';
+const spelNaam=m=>isX01(m)?String(m.start):'Cricket'+(m.telling==='normaal'?'':', '+TELLING[m.telling][0].toLowerCase());
 const gem=(p,d)=>d?(p/d*3).toFixed(2).replace('.',','):'–';
 const pct=(a,b)=>b?Math.round(a/b*100)+'%':'–';
 const uitslag=(m,S)=>m.sets>1?S.sets.join('–'):S.st.map(t=>t.legs).join('–');
@@ -177,7 +236,7 @@ function train(t){
     return{klaar:i>=21,i,d:e.filter(v=>v===2).length,t:e.filter(v=>v===3).length,waarde:e.length,tekst:String(e.length),eenheid:'pijlen'}}
   return{klaar:true,waarde:t.minuten,tekst:t.minuten+' min',eenheid:''};
 }
-if(typeof document==='undefined'){module.exports={advies,speel,route,geldig,minPijlen,train,gem}}else{
+if(typeof document==='undefined'){module.exports={speelCricket,advies,speel,route,geldig,minPijlen,train,gem}}else{
 /* ================= Opslag ================= */
 const SLEUTEL='darts-v1',LEEG={historie:[],actief:null,namen:[],laatste:null};
 let db;try{db={...LEEG,...JSON.parse(localStorage.getItem(SLEUTEL)||'{}')}}catch{db={...LEEG}}
@@ -189,7 +248,7 @@ const h=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const datum=d=>new Date(d).toLocaleDateString('nl-NL',{day:'numeric',month:'short',year:'numeric'});
 const nieuwId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 let tab='wedstrijd',detail=null,netKlaar=null,invoer='',melding='',vraag=null,wisZeker=false,statSpeler=null;
-let opzet=Object.assign({spelers:['',''],start:501,legs:3,sets:1,dubbel:true,vraagDubbel:true},db.laatste||{});
+let opzet=Object.assign({spelers:['',''],spel:'x01',telling:'normaal',start:501,legs:3,sets:1,dubbel:true,vraagDubbel:true},db.laatste||{});
 let doelDubbel=20;
 const knopRij=(actie,opties,nu)=>`<div class="keuze">${opties.map(([w,l])=>`<button type="button" data-a="${actie}" data-w="${w}" aria-pressed="${w==nu}">${l}</button>`).join('')}</div>`;
 let slot=null;
@@ -200,7 +259,7 @@ function teken(){
   wakker(!!inSpel);
   let x='';
   if(detail)x=detailScherm(detail);
-  else if(inSpel)x=a.type==='wedstrijd'?wedstrijdScherm(a):trainScherm(a);
+  else if(inSpel)x=a.type==='wedstrijd'?(isX01(a)?wedstrijdScherm(a):cricketScherm(a)):trainScherm(a);
   else{
     if(tab==='spel')tab='wedstrijd';
     x=`<h1>Darts</h1><nav aria-label="Onderdelen">${[['wedstrijd','Wedstrijd'],['training','Training'],['historie','Historie'],['stats','Statistieken']].map(([k,l])=>`<button data-a="tab" data-w="${k}" ${tab===k?'aria-current="page"':''}>${l}</button>`).join('')}</nav>`;
@@ -217,11 +276,13 @@ function opzetScherm(){
   ${o.spelers.map((n,i)=>`<div class="rij"><input data-speler="${i}" list="namen" autocomplete="off" maxlength="24" aria-label="Speler ${i+1}" placeholder="Speler ${i+1}" value="${h(n)}">${o.spelers.length>1?`<button type="button" data-a="spelerweg" data-w="${i}" aria-label="Speler ${i+1} verwijderen">✕</button>`:''}</div>`).join('')}
   <div class="keuze">${o.spelers.length<4?'<button type="button" data-a="spelerbij">Speler toevoegen</button>':''}${o.spelers.length>1?'<button type="button" data-a="wissel">Volgorde wisselen</button>':''}</div>
   <p class="zacht">De bovenste speler begint.</p></fieldset>
-  <fieldset><legend>Startscore</legend>${knopRij('start',[[301,301],[501,501],[701,701]],o.start)}</fieldset>
+  <fieldset><legend>Spel</legend>${knopRij('spel',[['x01','301 / 501 / 701'],['cricket','Cricket']],o.spel)}</fieldset>
+  ${isX01(o)?`<fieldset><legend>Startscore</legend>${knopRij('start',[[301,301],[501,501],[701,701]],o.start)}</fieldset>`
+    :`<fieldset><legend>Puntentelling</legend>${knopRij('telling',Object.entries(TELLING).map(([k,v])=>[k,v[0]]),o.telling)}<p class="zacht">${TELLING[o.telling][1]}</p></fieldset>`}
   <div class="twee"><label class="veld"><span>Legs om te winnen</span><select data-veld="legs">${[...Array(15)].map((_,i)=>`<option ${o.legs===i+1?'selected':''}>${i+1}</option>`)}</select></label>
   <label class="veld"><span>Sets om te winnen</span><select data-veld="sets">${[...Array(7)].map((_,i)=>`<option value="${i+1}" ${o.sets===i+1?'selected':''}>${i?i+1:'Geen sets'}</option>`)}</select></label></div>
-  <label class="check"><input type="checkbox" data-veld="dubbel" ${o.dubbel?'checked':''}>Uitgooien op een dubbel</label>
-  <label class="check"><input type="checkbox" data-veld="vraagDubbel" ${o.vraagDubbel?'checked':''} ${o.dubbel?'':'disabled'}>Checkoutpercentage bijhouden (vraagt om pijlen op dubbel)</label>
+  ${isX01(o)?`<label class="check"><input type="checkbox" data-veld="dubbel" ${o.dubbel?'checked':''}>Uitgooien op een dubbel</label>
+  <label class="check"><input type="checkbox" data-veld="vraagDubbel" ${o.vraagDubbel?'checked':''} ${o.dubbel?'':'disabled'}>Checkoutpercentage bijhouden (vraagt om pijlen op dubbel)</label>`:''}
   <p class="melding" role="alert">${h(melding)}</p>
   <button class="hoofd breed">Start wedstrijd</button></form>`;
 }
@@ -256,6 +317,25 @@ function wedstrijdScherm(m){
   return `<div class="balk"><button class="stil" data-a="uitspel">‹ Menu</button><strong>${set[0].toUpperCase()+set.slice(1)}</strong><button class="stil" data-a="stop">${wisZeker?'Zeker weten?':'Stoppen'}</button></div>
   <div class="speel"><section>${strook(m,S)}${r?`<div class="uitgooi"><em>Uitgooi</em>${r.map(t=>`<span>${t}</span>`).join('')}</div>`:`<div class="uitgooi leeg">${S.rest[p]<=(m.dubbel?170:180)?'Geen uitgooi met 3 pijlen':h(m.spelers[p])+' gooit'}</div>`}${inv}</section>
   <section><h2>Beurten</h2>${beurtTabel(m,S.potjes[S.potjes.length-1],true)}<h2>Statistieken</h2>${spelerStats(m,S)}${legTabel(m,S)}</section></div>`;
+}
+const merkje=n=>`<svg viewBox="0 0 24 24" role="img" aria-label="${n===3?'dicht':n+' van 3'}">${n?'<path d="M19 5 5 19"/>':''}${n>1?'<path d="M5 5l14 14"/>':''}${n>2?'<circle cx="12" cy="12" r="10.5"/>':''}</svg>`;
+const mpr=t=>t.pijlen?(t.merken/t.pijlen*3).toFixed(2).replace('.',','):'–';
+const kort=(m,i)=>{const k=m.spelers.map(n=>n.slice(0,3).toLowerCase());return k.indexOf(k[i])===k.lastIndexOf(k[i])?m.spelers[i].slice(0,3):m.spelers[i][0]+(i+1)};
+const vakNaam=v=>v===25?'Bull':v;
+const cricketStats=(m,S)=>`<div class="tabel"><table class="dt"><thead><tr><th></th>${m.spelers.map(n=>`<th>${h(n)}</th>`).join('')}</tr></thead><tbody>${[['Merken per beurt',mpr],['Meeste in een beurt',t=>t.besteBeurt||'–'],['Triples',t=>t.triples],['Bulls',t=>t.bulls],['Beste leg',t=>t.besteLeg?t.besteLeg+' pijlen':'–'],['Pijlen gegooid',t=>t.pijlen],['Legs gewonnen',t=>t.legs]].map(([l,f])=>`<tr><th scope="row">${l}</th>${S.st.map(t=>`<td>${f(t)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+const cricketBeurten=(m,pot,om)=>{const max=Math.max(...pot.beurten.map(b=>b.length));if(!max)return'<p class="zacht">Nog geen beurten in deze leg.</p>';
+  const pt=m.telling!=='geen',r=[];for(let i=0;i<max;i++)r.push(`<tr><td>${i+1}</td>${pot.beurten.map(b=>b[i]?`<td class="${b[i].m>=5?'top':''}">${b[i].w.join(' ')}</td><td>${b[i].m}</td>`:'<td></td><td></td>').join('')}</tr>`);if(om)r.reverse();
+  return `<div class="tabel"><table class="dt"><thead><tr><th>Beurt</th>${m.spelers.map(n=>`<th>${h(n)}</th><th>Merken</th>`).join('')}</tr></thead><tbody>${r.join('')}</tbody></table></div>`};
+const cricketLegs=(m,S)=>{const p=S.potjes.filter(q=>q.winnaar!==null);return p.length?`<h2>Legs</h2><div class="tabel"><table class="dt"><thead><tr><th>Leg</th><th>Winnaar</th><th>Pijlen</th>${m.telling==='geen'?'':m.spelers.map(n=>`<th>Punten ${h(n)}</th>`).join('')}</tr></thead><tbody>${p.map(q=>`<tr><td>${m.sets>1?q.set+'.':''}${q.leg}</td><td>${h(m.spelers[q.winnaar])}</td><td>${q.pijlen}</td>${m.telling==='geen'?'':q.punten.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:''};
+function cricketScherm(m){
+  const S=speel(m),pot=S.potjes[S.potjes.length-1],b=S.pijl?pot.beurten[S.beurt].at(-1).w:[];
+  const strip=`<table class="strook cr"><thead><tr><th>${spelNaam(m)}</th>${m.sets>1?'<th class="kl">Sets</th>':''}<th class="kl">Legs</th>${m.telling==='geen'?'':'<th class="gr">Punten</th>'}</tr></thead><tbody>${m.spelers.map((n,i)=>`<tr class="${S.beurt===i?'aan':''}"><td class="nm"><b>${S.starter===i&&m.spelers.length>1?'<i class="begin" role="img" aria-label="begon deze leg"></i>':''}${h(n)}</b><small>MPR ${mpr(S.st[i])}</small></td>${m.sets>1?`<td class="st">${S.sets[i]}</td>`:''}<td class="lg">${S.legs[i]}</td>${m.telling==='geen'?'':`<td class="rs">${S.punten[i]}</td>`}</tr>`).join('')}</tbody></table>`;
+  const bord=`<table class="bord"><thead><tr><th>Vak</th>${m.spelers.map((n,i)=>`<th class="${S.beurt===i?'nu':''}">${h(kort(m,i))}</th>`).join('')}<th colspan="3">Raak</th></tr></thead><tbody>${VAKKEN.map(v=>{const af=S.dicht.every(d=>d[v]===3);
+    return `<tr class="${af?'af':''}"><th scope="row" class="${v===25?'bl':''}">${vakNaam(v)}</th>${S.dicht.map((d,i)=>`<td class="mk ${S.beurt===i?'nu':''}">${merkje(d[v])}</td>`).join('')}${[1,2,3].map(k=>v===25&&k===3?'<td></td>':`<td><button data-a="pijl" data-w="${v}x${k}" aria-label="${v===25?(k===1?'25':'Bull 50'):['','Enkel ','Dubbel ','Triple '][k]+v}">${v===25?(k===1?'25':'50'):['','S','D','T'][k]}</button></td>`).join('')}</tr>`}).join('')}</tbody></table>`;
+  return `<div class="balk"><button class="stil" data-a="uitspel">‹ Menu</button><strong>${m.sets>1?`Set ${S.setNr+1}, leg`:'Leg'} ${S.legNr+1}</strong><button class="stil" data-a="stop">${wisZeker?'Zeker weten?':'Stoppen'}</button></div>
+  <div class="speel"><section>${strip}<div class="pijlen" aria-label="Pijlen in deze beurt">${[0,1,2].map(i=>`<span class="${b[i]?'':'leeg'}">${b[i]||i+1}</span>`).join('')}</div>${bord}
+  <div class="onder"><button data-a="terug" ${m.beurten.length?'':'disabled'}>Pijl terug</button><button data-a="pijl" data-w="0x0">Mis</button><button class="hoofd" data-a="volgende">${S.pijl?'Rest mis':'Alles mis'}</button></div></section>
+  <section><h2>Statistieken</h2>${cricketStats(m,S)}<h2>Beurten</h2>${cricketBeurten(m,pot,true)}${cricketLegs(m,S)}</section></div>`;
 }
 function verwerk(s){
   const m=db.actief,S=speel(m),r=S.rest[S.beurt],na=r-s,min=minPijlen(r,m.dubbel);
@@ -301,7 +381,7 @@ function trainScherm(t){
 function historieScherm(){
   const l=db.historie;
   return (l.length?`<ul class="lijst">${l.map(x=>{
-    if(x.type==='wedstrijd'){const S=speel(x);return `<li><button data-a="detail" data-w="${x.id}"><span><b>${h(x.spelers.join(' – '))}</b><small>${datum(x.datum)} · ${x.start}</small></span><span class="uitslag">${uitslag(x,S)}</span></button></li>`}
+    if(x.type==='wedstrijd'){const S=speel(x);return `<li><button data-a="detail" data-w="${x.id}"><span><b>${h(x.spelers.join(' – '))}</b><small>${datum(x.datum)} · ${spelNaam(x)}</small></span><span class="uitslag">${uitslag(x,S)}</span></button></li>`}
     return `<li><button data-a="detail" data-w="${x.id}"><span><b>${TRAINING[x.soort].naam}${x.soort==='dubbel'?' '+(x.doel===21?'bull':'D'+x.doel):''}</b><small>${datum(x.datum)}${x.notitie?' · '+h(x.notitie):''}</small></span><span class="uitslag">${train(x).tekst}</span></button></li>`}).join('')}</ul>`
     :'<p>Hier komen je gespeelde wedstrijden en trainingen te staan.</p>')+
   `<h2>Back-up</h2><p class="zacht">Alles staat alleen in deze browser op dit apparaat. Met een back-up zet je het over naar een ander apparaat.</p><p class="melding" role="status">${h(melding)}</p><div class="knoppen"><button data-a="export" ${l.length?'':'disabled'}>Back-up downloaden</button><button data-a="import">Back-up inlezen</button></div>`;
@@ -310,14 +390,14 @@ function detailScherm(id){
   const x=db.historie.find(q=>q.id===id);if(!x){detail=null;return''}
   let b;
   if(x.type==='wedstrijd'){const S=speel(x);
-    b=`<h1>${x.spelers.length>1?h(x.spelers[S.winnaar])+' wint':h(x.spelers[0])+' is klaar'}</h1><p class="zacht">${datum(x.datum)} · ${x.start} · ${x.sets>1?`first to ${x.sets} sets, ${x.legs} legs per set`:`first to ${x.legs} legs`}</p><p class="groot">${uitslag(x,S)}</p><div class="speel"><section><h2>Statistieken</h2>${spelerStats(x,S)}${legTabel(x,S)}</section><section><h2>Beurten</h2>${S.potjes.map((q,i)=>`<details ${i===S.potjes.length-1?'open':''}><summary style="padding:12px 0;cursor:pointer">${x.sets>1?'Set '+q.set+', l':'L'}eg ${q.leg}: ${h(x.spelers[q.winnaar])}</summary>${beurtTabel(x,q)}</details>`).join('')}</section></div>`;
+    b=`<h1>${x.spelers.length>1?h(x.spelers[S.winnaar])+' wint':h(x.spelers[0])+' is klaar'}</h1><p class="zacht">${datum(x.datum)} · ${spelNaam(x)} · ${x.sets>1?`first to ${x.sets} sets, ${x.legs} legs per set`:`first to ${x.legs} legs`}</p><p class="groot">${uitslag(x,S)}</p><div class="speel"><section><h2>Statistieken</h2>${isX01(x)?spelerStats(x,S)+legTabel(x,S):cricketStats(x,S)+cricketLegs(x,S)}</section><section><h2>Beurten</h2>${S.potjes.map((q,i)=>`<details ${i===S.potjes.length-1?'open':''}><summary style="padding:12px 0;cursor:pointer">${x.sets>1?'Set '+q.set+', l':'L'}eg ${q.leg}: ${h(x.spelers[q.winnaar])}</summary>${isX01(x)?beurtTabel(x,q):cricketBeurten(x,q)}</details>`).join('')}</section></div>`;
   }else{const r=train(x);
     b=`<h1>${TRAINING[x.soort].naam}</h1><p class="zacht">${datum(x.datum)}</p><p class="groot">${r.tekst}</p><p>${r.af?'Af op '+(r.i===21?'bull':'D'+r.i)+'.':''} ${x.soort==='klokplus'?`Pijlen, met ${r.d}× dubbel en ${r.t}× triple.`:''} ${x.notitie?h(x.notitie):''}</p>`+
     (x.beurten.length&&!x.soort.startsWith('klok')?`<div class="tabel"><table class="dt"><thead><tr><th>Beurt</th><th>${x.soort==='score'?'Score':'Raak'}</th></tr></thead><tbody>${x.beurten.map((v,i)=>`<tr><td>${x.soort==='bob'?(i===20?'Bull':'D'+(i+1)):i+1}</td><td>${v}</td></tr>`).join('')}</tbody></table></div>`:'')}
   return `<div class="balk"><button class="stil" data-a="dicht">‹ Historie</button></div>${b}<div class="knoppen">${netKlaar===id?`${x.type==='wedstrijd'?'<button class="hoofd" data-a="opnieuw">Revanche</button>':x.soort!=='vrij'?'<button class="hoofd" data-a="opnieuw">Nog een keer</button>':''}${x.soort!=='vrij'&&!db.actief?'<button data-a="heropen">Laatste beurt terug</button>':''}`:''}<button data-a="verwijder">${wisZeker?'Zeker weten? Verwijderen':'Verwijderen'}</button></div>`;
 }
 function statsScherm(){
-  const w=db.historie.filter(x=>x.type==='wedstrijd'),namen=[...new Set(w.flatMap(x=>x.spelers))];let x='';
+  const alle=db.historie.filter(x=>x.type==='wedstrijd'),w=alle.filter(isX01),cr=alle.filter(x=>!isX01(x)),namen=[...new Set(alle.flatMap(x=>x.spelers))];let x='';
   if(namen.length){
     if(!namen.includes(statSpeler))statSpeler=namen.includes(db.namen[0])?db.namen[0]:namen[0];
     const rijen=w.filter(m=>m.spelers.includes(statSpeler)).map(m=>{const S=speel(m),i=m.spelers.indexOf(statSpeler);return{m,S,i,t:S.st[i]}});
@@ -325,8 +405,12 @@ function statsScherm(){
     const echt=rijen.filter(r=>r.m.spelers.length>1),bl=rijen.filter(r=>r.t.besteLeg&&r.m.start===501).map(r=>r.t.besteLeg);
     const cq=rijen.filter(r=>r.m.dubbel&&r.m.vraagDubbel),cs=k=>cq.reduce((a,r)=>a+r.t[k],0);
     const R=[['Gewonnen wedstrijden',echt.filter(r=>r.S.winnaar===r.i).length+' van '+echt.length],['Legs gewonnen',som('legs')],['Gemiddelde',gem(som('punten'),som('pijlen'))],['Eerste 9 pijlen',gem(som('f9p'),som('f9d'))],['Checkout',pct(cs('dubbelR'),cs('dubbelP'))],['Hoogste uitgooi',max('hoogUit')||'–'],['Beste leg 501',bl.length?Math.min(...bl)+' pijlen':'–'],['180',som('c180')],['140+',som('c140')],['100+',som('c100')]];
-    x+=`<label class="veld smalvorm"><span>Speler</span><select data-veld="statspeler">${namen.map(n=>`<option ${n===statSpeler?'selected':''}>${h(n)}</option>`)}</select></label><div class="speel"><section><h2>Totaal</h2><table class="dt"><tbody>${R.map(([l,v])=>`<tr><th scope="row">${l}</th><td>${v}</td></tr>`).join('')}</tbody></table></section>
+    const ci=cr.filter(m=>m.spelers.includes(statSpeler)).map(m=>{const S=speel(m),i=m.spelers.indexOf(statSpeler);return{m,S,i,t:S.st[i]}}),cSom=k=>ci.reduce((a,q)=>a+q.t[k],0),cE=ci.filter(q=>q.m.spelers.length>1);
+    x+=`<label class="veld smalvorm"><span>Speler</span><select data-veld="statspeler">${namen.map(n=>`<option ${n===statSpeler?'selected':''}>${h(n)}</option>`)}</select></label>`;
+    if(rijen.length)x+=`<div class="speel"><section><h2>301 / 501 / 701</h2><table class="dt"><tbody>${R.map(([l,v])=>`<tr><th scope="row">${l}</th><td>${v}</td></tr>`).join('')}</tbody></table></section>
     <section><h2>Laatste wedstrijden</h2><div class="tabel"><table class="dt"><thead><tr><th>Datum</th><th>Uitslag</th><th>Gem.</th><th>Eerste 9</th><th>Checkout</th></tr></thead><tbody>${rijen.slice(0,10).map(r=>`<tr><td>${datum(r.m.datum)}</td><td>${uitslag(r.m,r.S)}</td><td>${gem(r.t.punten,r.t.pijlen)}</td><td>${gem(r.t.f9p,r.t.f9d)}</td><td>${r.m.vraagDubbel&&r.m.dubbel?pct(r.t.dubbelR,r.t.dubbelP):'–'}</td></tr>`).join('')}</tbody></table></div></section></div>`;
+    if(ci.length)x+=`<div class="speel"><section><h2>Cricket</h2><table class="dt"><tbody>${[['Gewonnen wedstrijden',cE.filter(q=>q.S.winnaar===q.i).length+' van '+cE.length],['Legs gewonnen',cSom('legs')],['Merken per beurt',mpr({merken:cSom('merken'),pijlen:cSom('pijlen')})],['Meeste in een beurt',Math.max(...ci.map(q=>q.t.besteBeurt))],['Triples',cSom('triples')],['Bulls',cSom('bulls')]].map(([l,v])=>`<tr><th scope="row">${l}</th><td>${v}</td></tr>`).join('')}</tbody></table></section>
+    <section><h2>Laatste cricketpotjes</h2><div class="tabel"><table class="dt"><thead><tr><th>Datum</th><th>Uitslag</th><th>MPR</th></tr></thead><tbody>${ci.slice(0,10).map(q=>`<tr><td>${datum(q.m.datum)}</td><td>${uitslag(q.m,q.S)}</td><td>${mpr(q.t)}</td></tr>`).join('')}</tbody></table></div></section></div>`;
   }
   const tr=Object.keys(TRAINING).filter(k=>trainingen(k).length);
   if(tr.length)x+=`<h2>Trainingen</h2><div class="tabel"><table class="dt"><thead><tr><th>Training</th><th>Keer</th><th>Laatste</th><th>Beste</th></tr></thead><tbody>${tr.map(k=>{const l=trainingen(k);return `<tr><td>${TRAINING[k].naam}</td><td>${l.length}</td><td>${train(l[0]).tekst}</td><td>${besteVan(k)||'–'}</td></tr>`}).join('')}</tbody></table></div>`;
@@ -343,11 +427,15 @@ function startWedstrijd(){
   db.actief={id:nieuwId(),type:'wedstrijd',datum:Date.now(),...opzet,spelers:[...s],beurten:[]};
   tab='spel';detail=null;invoer='';melding='';vraag=null;bewaar();teken();scrollTo(0,0);
 }
+function gooi(e){db.actief.beurten.push(e);naPijl()}
+function naPijl(){if(speel(db.actief).winnaar!==null)afronden();else{bewaar();teken()}}
 const mag=()=>confirm('Er is nog een spel bezig. Dat stoppen en een nieuw spel beginnen?');
 function hit(v){const t=db.actief;t.beurten.push(v);invoer='';melding='';if(train(t).klaar)afronden();else{bewaar();teken()}}
 const acties={
   tab(w){tab=w;teken()},verder(){tab='spel';teken()},uitspel(){tab=db.actief.type==='wedstrijd'?'wedstrijd':'training';vraag=null;invoer='';teken()},
-  start(w){opzet.start=+w;teken()},spelerbij(){opzet.spelers.push('');teken();document.querySelector(`[data-speler="${opzet.spelers.length-1}"]`).focus()},
+  start(w){opzet.start=+w;teken()},spel(w){opzet.spel=w;teken()},telling(w){opzet.telling=w;teken()},
+  pijl(w){const[v,n]=w.split('x').map(Number);gooi(n?{v,m:n}:{m:0})},
+  volgende(){const m=db.actief,over=3-speel(m).pijl;for(let i=0;i<over;i++)if(speel(m).winnaar===null)m.beurten.push({m:0});naPijl()},spelerbij(){opzet.spelers.push('');teken();document.querySelector(`[data-speler="${opzet.spelers.length-1}"]`).focus()},
   spelerweg(w){opzet.spelers.splice(w,1);teken()},wissel(){opzet.spelers.push(opzet.spelers.shift());teken()},
   cijfer(w){if(vraag)return;const n=(invoer==='0'?'':invoer)+w;if(+n<=180)invoer=n;melding='';teken()},
   wis(){invoer=invoer.slice(0,-1);teken()},snel(w){invoer=w;acties.ok()},
@@ -362,7 +450,7 @@ const acties={
   train(w){if(w==='vrij'){vrijOpen=!vrijOpen;teken();if(vrijOpen)document.querySelector('[name=min]').focus();return}if(db.actief&&!mag())return;startTraining(w)},
   hit(w){hit(+w)},klaar(){afronden()},detail(w){detail=w;netKlaar=null;teken();scrollTo(0,0)},dicht(){detail=netKlaar=null;teken()},
   opnieuw(){const x=db.historie.find(q=>q.id===detail);if(db.actief&&!mag())return;netKlaar=null;if(x.type==='training')return startTraining(x.soort,x.doel);
-    db.actief=null;opzet={spelers:[...x.spelers.slice(1),x.spelers[0]],start:x.start,legs:x.legs,sets:x.sets,dubbel:x.dubbel,vraagDubbel:x.vraagDubbel};startWedstrijd()},
+    db.actief=null;opzet={spelers:[...x.spelers.slice(1),x.spelers[0]],spel:x.spel||'x01',telling:x.telling||'normaal',start:x.start,legs:x.legs,sets:x.sets,dubbel:x.dubbel,vraagDubbel:x.vraagDubbel};startWedstrijd()},
   heropen(){const i=db.historie.findIndex(q=>q.id===detail),x=db.historie.splice(i,1)[0];x.beurten.pop();delete x.eind;db.actief=x;detail=netKlaar=null;tab='spel';bewaar();teken()},
   verwijder(){if(!wisZeker){wisZeker=true;return teken()}db.historie=db.historie.filter(q=>q.id!==detail);detail=netKlaar=null;wisZeker=false;bewaar();teken()},
   export(){const u=URL.createObjectURL(new Blob([JSON.stringify({app:'darts',versie:1,historie:db.historie,namen:db.namen})],{type:'application/json'}));const a=document.createElement('a');a.href=u;a.download='darts-backup-'+vandaag()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1e4)},
@@ -383,6 +471,10 @@ function schoon(x){
   if(!x||!/^[a-z0-9]{1,40}$/.test(x.id)||!Array.isArray(x.beurten)||!Number.isFinite(x.datum))throw 0;
   if(x.type==='wedstrijd'){
     if(!Array.isArray(x.spelers)||x.spelers.length<1||x.spelers.length>4)throw 0;
+    if(x.spel==='cricket'){if(!Object.hasOwn(TELLING,x.telling))throw 0;
+      const c={id:x.id,type:x.type,spel:'cricket',telling:x.telling,datum:x.datum,spelers:x.spelers.map(n=>String(n).slice(0,24)),start:getal(x.start,2,1001),legs:getal(x.legs,1,15),sets:getal(x.sets,1,7),dubbel:!!x.dubbel,vraagDubbel:!!x.vraagDubbel,
+        beurten:x.beurten.map(b=>{if(!b.m)return{m:0};if(!VAKKEN.includes(b.v))throw 0;return{v:b.v,m:getal(b.m,1,b.v===25?2:3)}})};
+      if(speel(c).winnaar===null)throw 0;return c}
     const m={id:x.id,type:x.type,datum:x.datum,spelers:x.spelers.map(n=>String(n).slice(0,24)),start:getal(x.start,2,1001),legs:getal(x.legs,1,15),sets:getal(x.sets,1,7),dubbel:!!x.dubbel,vraagDubbel:!!x.vraagDubbel,
       beurten:x.beurten.map(b=>{const o={s:getal(b.s,0,180),d:getal(b.d,1,3)};if(b.bust)o.bust=1;if(b.q)o.q=getal(b.q,1,3);return o})};
     if(speel(m).winnaar===null)throw 0;return m}
@@ -404,7 +496,7 @@ document.getElementById('bestand').addEventListener('change',async e=>{
 addEventListener('keydown',e=>{
   if(tab!=='spel'||detail||!db.actief||e.ctrlKey||e.metaKey||e.altKey||e.target.matches('input,select'))return;
   if(vraag){if(vraag.opties.includes(+e.key)&&/^\d$/.test(e.key)){acties.antwoord(e.key)}return}
-  const cijfers=db.actief.type==='wedstrijd'||db.actief.soort==='score';if(!cijfers)return;
+  const cijfers=db.actief.type==='wedstrijd'&&isX01(db.actief)||db.actief.soort==='score';if(!cijfers)return;
   if(/^\d$/.test(e.key))acties.cijfer(e.key);else if(e.key==='Backspace')acties.wis();else if(e.key==='Enter'){e.preventDefault();acties.ok()}});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&tab==='spel'&&db.actief)wakker(true)});
 if(db.actief)tab='spel';
