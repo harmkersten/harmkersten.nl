@@ -34,6 +34,7 @@ nav{display:flex;gap:4px;margin:12px 0 20px;border-bottom:1px solid var(--lijn)}
 nav button{background:none;border-radius:0;color:var(--zacht);flex:1;padding-inline:4px;border-bottom:3px solid transparent}
 nav button[aria-current=page]{color:var(--tekst);border-color:var(--geel)}
 .balk{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;min-height:44px}
+.balk button{white-space:nowrap}
 .balk strong{font:600 19px/1.15 var(--smal);text-align:center}
 .smalvorm{max-width:560px}
 .veld{display:block;margin:16px 0}.veld>span,legend{display:block;font-weight:600;margin-bottom:6px;padding:0}
@@ -87,7 +88,7 @@ table.dt{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
 .groot{font:700 92px/1 var(--smal);text-align:center;margin:12px 0;font-variant-numeric:tabular-nums}
 .doel{background:var(--vlak);padding:16px;text-align:center}.doel p{margin:0 auto}
 .raak{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:12px 0}.raak.t{grid-template-columns:1fr 1fr}
-.raak button{min-height:84px;font:700 32px/1 var(--smal)}.raak .goed{background:var(--groen)}
+.raak button{min-height:84px;font:700 32px/1 var(--smal)}.raak .goed{background:var(--groen)}.raak small{display:block;font:500 15px/1.3 system-ui,sans-serif;margin-top:4px}
 .verder{background:var(--vlak);border-left:8px solid var(--geel);padding:12px 14px;display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px}
 .knoppen{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0}
 @media(max-width:560px){.lt{display:none}}
@@ -162,6 +163,7 @@ const TRAINING={
   dubbel:{naam:'Dubbeltraining',uitleg:'Kies een dubbel en noteer per beurt hoeveel pijlen raak zijn. Stop wanneer je wilt.',hoger:true},
   bob:{naam:"Bob's 27",uitleg:'Begin met 27 punten, drie pijlen op elke dubbel van D1 tot en met bull. Raak telt op, een beurt zonder treffer gaat eraf. Op nul of lager ben je af.',hoger:true},
   klok:{naam:'Rondje klok',uitleg:'Van 1 tot en met 20 en dan bull, pijl voor pijl. Zo min mogelijk pijlen.',hoger:false},
+  klokplus:{naam:'Rondje klok met sprongen',uitleg:'Een enkel telt voor één getal, een dubbel voor twee en een triple voor drie: na T4 ga je door naar 7. Eindigen doe je altijd op bull.',hoger:false},
   vrij:{naam:'Vrije training',uitleg:'Noteer zelf hoelang je hebt gegooid en wat je hebt geoefend.',hoger:null}
 };
 function train(t){
@@ -171,6 +173,8 @@ function train(t){
   if(t.soort==='bob'){let s=27,i=0;for(const h of e){const w=i===20?50:2*(i+1);s+=h?h*w:-w;i++;if(s<=0)break}
     return{klaar:s<=0||i>=21,som:s,i,waarde:s,tekst:String(s),eenheid:'punten',af:s<=0}}
   if(t.soort==='klok')return{klaar:som>=21,i:som,waarde:e.length,tekst:String(e.length),eenheid:'pijlen'};
+  if(t.soort==='klokplus'){let i=0;for(const v of e)i=i<20?Math.min(20,i+v):i+(v?1:0); // nooit voorbij bull springen
+    return{klaar:i>=21,i,d:e.filter(v=>v===2).length,t:e.filter(v=>v===3).length,waarde:e.length,tekst:String(e.length),eenheid:'pijlen'}}
   return{klaar:true,waarde:t.minuten,tekst:t.minuten+' min',eenheid:''};
 }
 if(typeof document==='undefined'){module.exports={advies,speel,route,geldig,minPijlen,train,gem}}else{
@@ -290,6 +294,8 @@ function trainScherm(t){
   if(t.soort==='dubbel')x=`${t.beurten.length?'':`<label class="veld"><span>Dubbel</span><select data-veld="doel">${[...Array(21)].map((_,i)=>`<option value="${i+1}" ${t.doel===i+1?'selected':''}>${i===20?'Bull':'D'+(i+1)}</option>`)}</select></label>`}<div class="doel"><p>Gooi op</p><div class="groot">${t.doel===21?'Bull':'D'+t.doel}</div><p>${r.som} van ${t.beurten.length*3} raak, ${r.tekst}</p></div>${raak}<button class="hoofd breed" data-a="klaar" ${t.beurten.length?'':'disabled'}>Training opslaan</button>`;
   if(t.soort==='bob')x=`<div class="doel"><p>Gooi op</p><div class="groot">${r.i===20?'Bull':'D'+(r.i+1)}</div><p>Stand: ${r.som} punten</p></div>${raak}`;
   if(t.soort==='klok')x=`<div class="doel"><p>Gooi op</p><div class="groot">${doelNaam(r.i)}</div><p>${t.beurten.length} pijlen gegooid</p></div><div class="raak t"><button data-a="hit" data-w="0">Mis</button><button class="goed" data-a="hit" data-w="1">Raak</button></div>`;
+  if(t.soort==='klokplus'){const naar=n=>doelNaam(Math.min(20,r.i+n)).toString().toLowerCase();
+    x=`<div class="doel"><p>Gooi op</p><div class="groot">${doelNaam(r.i)}</div><p>${t.beurten.length} pijlen gegooid, ${r.d}× dubbel, ${r.t}× triple</p></div><div class="raak t"><button data-a="hit" data-w="0">Mis</button>${r.i===20?'<button class="goed" data-a="hit" data-w="1">Raak<small>25 of 50</small></button>':[[1,'Enkel'],[2,'Dubbel'],[3,'Triple']].map(([n,l])=>`<button class="goed" data-a="hit" data-w="${n}">${l}<small>naar ${naar(n)}</small></button>`).join('')}</div>`}
   return `<div class="balk"><button class="stil" data-a="uitspel">‹ Menu</button><strong>${T.naam}</strong><button class="stil" data-a="stop">${wisZeker?'Zeker weten?':'Stoppen'}</button></div><div class="smalvorm" style="margin:auto">${x}${t.soort==='score'?'':`<div class="knoppen"><button data-a="terug" ${t.beurten.length?'':'disabled'}>Vorige terug</button></div>`}</div>`;
 }
 function historieScherm(){
@@ -306,8 +312,8 @@ function detailScherm(id){
   if(x.type==='wedstrijd'){const S=speel(x);
     b=`<h1>${x.spelers.length>1?h(x.spelers[S.winnaar])+' wint':h(x.spelers[0])+' is klaar'}</h1><p class="zacht">${datum(x.datum)} · ${x.start} · ${x.sets>1?`first to ${x.sets} sets, ${x.legs} legs per set`:`first to ${x.legs} legs`}</p><p class="groot">${uitslag(x,S)}</p><div class="speel"><section><h2>Statistieken</h2>${spelerStats(x,S)}${legTabel(x,S)}</section><section><h2>Beurten</h2>${S.potjes.map((q,i)=>`<details ${i===S.potjes.length-1?'open':''}><summary style="padding:12px 0;cursor:pointer">${x.sets>1?'Set '+q.set+', l':'L'}eg ${q.leg}: ${h(x.spelers[q.winnaar])}</summary>${beurtTabel(x,q)}</details>`).join('')}</section></div>`;
   }else{const r=train(x);
-    b=`<h1>${TRAINING[x.soort].naam}</h1><p class="zacht">${datum(x.datum)}</p><p class="groot">${r.tekst}</p><p>${r.af?'Af op '+(r.i===21?'bull':'D'+r.i)+'.':''} ${x.notitie?h(x.notitie):''}</p>`+
-    (x.beurten.length&&x.soort!=='klok'?`<div class="tabel"><table class="dt"><thead><tr><th>Beurt</th><th>${x.soort==='score'?'Score':'Raak'}</th></tr></thead><tbody>${x.beurten.map((v,i)=>`<tr><td>${x.soort==='bob'?(i===20?'Bull':'D'+(i+1)):i+1}</td><td>${v}</td></tr>`).join('')}</tbody></table></div>`:'')}
+    b=`<h1>${TRAINING[x.soort].naam}</h1><p class="zacht">${datum(x.datum)}</p><p class="groot">${r.tekst}</p><p>${r.af?'Af op '+(r.i===21?'bull':'D'+r.i)+'.':''} ${x.soort==='klokplus'?`Pijlen, met ${r.d}× dubbel en ${r.t}× triple.`:''} ${x.notitie?h(x.notitie):''}</p>`+
+    (x.beurten.length&&!x.soort.startsWith('klok')?`<div class="tabel"><table class="dt"><thead><tr><th>Beurt</th><th>${x.soort==='score'?'Score':'Raak'}</th></tr></thead><tbody>${x.beurten.map((v,i)=>`<tr><td>${x.soort==='bob'?(i===20?'Bull':'D'+(i+1)):i+1}</td><td>${v}</td></tr>`).join('')}</tbody></table></div>`:'')}
   return `<div class="balk"><button class="stil" data-a="dicht">‹ Historie</button></div>${b}<div class="knoppen">${netKlaar===id?`${x.type==='wedstrijd'?'<button class="hoofd" data-a="opnieuw">Revanche</button>':x.soort!=='vrij'?'<button class="hoofd" data-a="opnieuw">Nog een keer</button>':''}${x.soort!=='vrij'&&!db.actief?'<button data-a="heropen">Laatste beurt terug</button>':''}`:''}<button data-a="verwijder">${wisZeker?'Zeker weten? Verwijderen':'Verwijderen'}</button></div>`;
 }
 function statsScherm(){
@@ -383,7 +389,7 @@ function schoon(x){
   if(x.type!=='training'||!Object.hasOwn(TRAINING,x.soort))throw 0;
   const t={id:x.id,type:x.type,soort:x.soort,datum:x.datum,beurten:x.beurten.map(b=>getal(b,0,180))};
   if(t.soort==='vrij'){t.minuten=getal(x.minuten,1,1440);t.notitie=String(x.notitie||'').slice(0,300)}
-  if(t.soort==='dubbel')t.doel=getal(x.doel,1,21);return t;
+  if(t.soort==='dubbel')t.doel=getal(x.doel,1,21);if(t.soort==='klokplus')t.beurten.forEach(b=>getal(b,0,3));return t;
 }
 document.getElementById('bestand').addEventListener('change',async e=>{
   const f=e.target.files[0];e.target.value='';if(!f)return;
