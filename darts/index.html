@@ -132,9 +132,11 @@ table.dt{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;f
 .doel{background:var(--vlak);border-radius:var(--rk);padding:clamp(12px,2.4dvh,28px) 18px;text-align:center}.doel p{margin:0 auto}
 .raak{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:var(--gat) 0}.raak.t{grid-template-columns:1fr 1fr}
 .raak button{min-height:84px;padding:6px;font:700 30px/1 var(--smal);border-radius:20px}.raak .goed{background:var(--groen)}.raak small{display:block;font:500 15px/1.3 var(--gewoon);margin-top:4px}
-.verder{background:var(--vlak);border-radius:var(--rk);padding:14px 14px 14px 22px;display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 auto 20px}.verder button{border-radius:999px}
+.verder{background:var(--vlak);border-radius:var(--rk);padding:14px 14px 14px 22px;display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 auto 32px}.verder button{border-radius:999px}
 .knoppen{display:flex;gap:10px;flex-wrap:wrap;margin:28px 0}.knoppen button{border-radius:999px;padding-inline:22px}
 summary{padding:14px 6px;cursor:pointer;font-weight:500}
+/* statistieken: lucht tussen de spelerkeuze en de blokken, en tussen de blokken onderling */
+.kiesspeler{margin:12px 0 40px}.kiesspeler+.speel h2:first-child,.kiesspeler+h2{margin-top:0}.speel+.speel{margin-top:44px}
 /* logboek en grafiek */
 .onderdelen{margin:0}.logkop{display:grid;gap:16px;margin:12px 0 22px}.logkop h2{font-size:34px;margin:0}
 .filters{display:grid;grid-template-columns:none;grid-auto-columns:minmax(0,1fr);grid-auto-flow:column;gap:12px;margin-bottom:20px}.filters select{padding-left:18px;text-overflow:ellipsis}
@@ -675,7 +677,7 @@ function statsScherm(){
     const cq=rijen.filter(r=>r.m.dubbel&&r.m.vraagDubbel),cs=k=>cq.reduce((a,r)=>a+r.t[k],0);
     const R=[['Gewonnen wedstrijden',echt.filter(r=>r.S.winnaar===r.i).length+' van '+echt.length],['Legs gewonnen',som('legs')],['Gemiddelde',gem(som('punten'),som('pijlen'))],['Eerste 9 pijlen',gem(som('f9p'),som('f9d'))],['Checkout',pct(cs('dubbelR'),cs('dubbelP'))],['Hoogste uitgooi',max('hoogUit')||'–'],['Beste leg 501',bl.length?Math.min(...bl)+' pijlen':'–'],['180',som('c180')],['140+',som('c140')],['100+',som('c100')]];
     const ci=cr.filter(m=>m.spelers.includes(statSpeler)).map(m=>{const S=speel(m),i=m.spelers.indexOf(statSpeler);return{m,S,i,t:S.st[i]}}),cSom=k=>ci.reduce((a,q)=>a+q.t[k],0),cE=ci.filter(q=>q.m.spelers.length>1);
-    x+=`<label class="veld smalvorm"><span>Speler</span><select data-veld="statspeler">${namen.map(n=>`<option ${n===statSpeler?'selected':''}>${h(n)}</option>`)}</select></label>`;
+    x+=`<label class="veld smalvorm kiesspeler"><span>Speler</span><select data-veld="statspeler">${namen.map(n=>`<option ${n===statSpeler?'selected':''}>${h(n)}</option>`)}</select></label>`;
     if(rijen.length)x+=`<div class="speel"><section><h2>301 / 501 / 701</h2><div class="tabel"><table class="dt"><tbody>${R.map(([l,v])=>`<tr><th scope="row">${l}</th><td>${v}</td></tr>`).join('')}</tbody></table></div></section>
     <section><h2>Laatste wedstrijden</h2><div class="tabel"><table class="dt"><thead><tr><th>Datum</th><th>Uitslag</th><th>Gem.</th><th>Eerste 9</th><th>Checkout</th></tr></thead><tbody>${rijen.slice(0,10).map(r=>`<tr><td>${datum(r.m.datum)}</td><td>${h(uitslag(r.m,r.S))}</td><td>${gem(r.t.punten,r.t.pijlen)}</td><td>${gem(r.t.f9p,r.t.f9d)}</td><td>${r.m.vraagDubbel&&r.m.dubbel?pct(r.t.dubbelR,r.t.dubbelP):'–'}</td></tr>`).join('')}</tbody></table></div></section></div>`;
     if(ci.length)x+=`<div class="speel"><section><h2>Cricket</h2><div class="tabel"><table class="dt"><tbody>${[['Gewonnen wedstrijden',cE.filter(q=>q.S.winnaar===q.i).length+' van '+cE.length],['Legs gewonnen',cSom('legs')],['Merken per beurt',mpr({merken:cSom('merken'),pijlen:cSom('pijlen')})],['Meeste in een beurt',Math.max(...ci.map(q=>q.t.besteBeurt))],['Triples',cSom('triples')],['Bulls',cSom('bulls')]].map(([l,v])=>`<tr><th scope="row">${l}</th><td>${v}</td></tr>`).join('')}</tbody></table></div></section>
